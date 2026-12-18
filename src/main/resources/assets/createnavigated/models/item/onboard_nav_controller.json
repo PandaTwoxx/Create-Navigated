@@ -1,0 +1,9 @@
+{
+  "parent": "createnavigated:block/onboard_nav_controller",
+  "display": {
+    "ground": {
+      "translation": [0, 2, 0],
+      "scale": [0.25, 0.25, 0.25]
+    }
+  }
+}

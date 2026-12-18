@@ -16,6 +16,7 @@
 15. Make a menu for the onboard contraption controller such that one can set the things outlined in function 4. and to set routes
 16. Add a High Efficiency Nuclear Battery that holds a ton of fe and is able to be charged by inputting fe
 17. Make the Contraption Links go on the Onboard Navigation Controller, Remote Contraption Controller, and the Route Display
+18. Make a storage disk that can store the world map the contraption has learned through its sensors
 
 # Blocks
 1. Onboard Navigation Controller
@@ -32,3 +33,4 @@
 12. Block sensor - able to detect the type of block directly in front of it
 13. Gyro sensor - able to detect the contraptions orientation and velocity
 14. Forward indicator - used by the onboard navigation controller to determine the front of the contraption
+15. Storage Disk

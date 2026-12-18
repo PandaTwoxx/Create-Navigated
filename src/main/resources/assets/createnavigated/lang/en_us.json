@@ -1,7 +1,7 @@
 {
-  "itemGroup.createnavigated": "Example Mod Tab",
-  "block.createnavigated.example_block": "Example Block",
-  "item.createnavigated.example_item": "Example Item",
+  "itemGroup.createnavigated": "Create: Navigated",
+  "itemGroup.createnavigated.main": "Navigated",
+  "block.createnavigated.onboard_nav_controller": "Onboard Nav Controller",
 
   "createnavigated.configuration.title": "Create: Navigated Configs",
   "createnavigated.configuration.section.createnavigated.common.toml": "Create: Navigated Configs",

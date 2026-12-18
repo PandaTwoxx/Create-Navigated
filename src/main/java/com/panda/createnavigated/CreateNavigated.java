@@ -43,7 +43,7 @@ public class CreateNavigated {
             CREATIVE_MODE_TABS.register("main", () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + MODID + ".main"))
                     .withTabsBefore(AllCreativeModeTabs.PALETTES_CREATIVE_TAB.getKey())
-                    .icon(() -> AllBlocks.TRACK_STATION.asStack())
+                    .icon(AllBlocks.TRACK_STATION::asStack)
                     .displayItems((parameters, output) -> {
                         REGISTRATE.getAll(Registries.ITEM).forEach(entry -> output.accept(entry.get()));
                     })
@@ -58,6 +58,8 @@ public class CreateNavigated {
         modEventBus.addListener(this::commonSetup);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+
+        ModBlocks.register();
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

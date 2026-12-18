@@ -1,0 +1,13 @@
+{
+  "itemGroup.createnavigated": "Example Mod Tab",
+  "block.createnavigated.example_block": "Example Block",
+  "item.createnavigated.example_item": "Example Item",
+
+  "createnavigated.configuration.title": "Create: Navigated Configs",
+  "createnavigated.configuration.section.createnavigated.common.toml": "Create: Navigated Configs",
+  "createnavigated.configuration.section.createnavigated.common.toml.title": "Create: Navigated Configs",
+  "createnavigated.configuration.items": "Item List",
+  "createnavigated.configuration.logDirtBlock": "Log Dirt Block",
+  "createnavigated.configuration.magicNumberIntroduction": "Magic Number Text",
+  "createnavigated.configuration.magicNumber": "Magic Number"
+}

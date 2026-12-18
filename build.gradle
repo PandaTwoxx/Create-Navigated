@@ -30,6 +30,18 @@ repositories {
     mavenLocal()
     mavenCentral()
 
+    // Veil (required transitively by Sable 2.0.6)
+    maven {
+        name = "BlameJared"
+        url = "https://maven.blamejared.com"
+    }
+
+    // ForgeConfigAPIPort (used by Create / Simulated)
+    maven {
+        name = "Fuzss Mod Resources"
+        url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/"
+    }
+
     // Create, Ponder, Flywheel
     maven { url = "https://maven.createmod.net" }
 

@@ -60,6 +60,9 @@ public class CreateNavigated {
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         ModBlocks.register();
+        ModItems.register();
+        ModMenus.register();
+        ModBlockEntities.register();
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

@@ -1,7 +1,9 @@
 {
   "itemGroup.createnavigated": "Create: Navigated",
   "itemGroup.createnavigated.main": "Navigated",
-  "block.createnavigated.onboard_nav_controller": "Onboard Nav Controller",
+  "block.createnavigated.onboard_nav_controller": "Onboard Navigation Controller",
+  "item.createnavigated.route_plan": "Route Plan",
+  "item.createnavigated.storage_disk": "Storage Disk",
 
   "createnavigated.configuration.title": "Create: Navigated Configs",
   "createnavigated.configuration.section.createnavigated.common.toml": "Create: Navigated Configs",

@@ -3,8 +3,8 @@
 	"credit": "Made with Blockbench",
 	"texture_size": [64, 64],
 	"textures": {
-		"2": "createnavigated:block/onboard-navigation-controller",
-		"particle": "createnavigated:block/onboard-navigation-controller"
+		"2": "createnavigated:block/onboard_navigation_controller",
+		"particle": "createnavigated:block/onboard_navigation_controller"
 	},
 	"elements": [
 		{

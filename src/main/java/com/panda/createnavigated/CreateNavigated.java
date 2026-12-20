@@ -1,6 +1,7 @@
 package com.panda.createnavigated;
 
 import com.mojang.logging.LogUtils;
+import com.panda.createnavigated.network.ModNetwork;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllCreativeModeTabs;
 import com.simibubi.create.foundation.data.CreateRegistrate;
@@ -63,6 +64,8 @@ public class CreateNavigated {
         ModItems.register();
         ModMenus.register();
         ModBlockEntities.register();
+        modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(ModNetwork::register);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

@@ -4,6 +4,7 @@ import com.panda.createnavigated.ModItems;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -16,27 +17,33 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class NavControllerMenu extends AbstractContainerMenu {
     public enum Tab {
         CARDS,
         LINKS
     }
 
+    public static final int GHOST_GRID_X = 112;
+    public static final int GHOST_GRID_Y = 24;
+    public static final int GHOST_COL_STEP = 22;
+    public static final int GHOST_ROW_STEP = 19;
+    public static final int PLAYER_INV_Y = 154;
+    public static final int HOTBAR_Y = 212;
+
     public final OnboardNavControllerBlockEntity blockEntity;
-    private final int ghostStartIndex;
     private final ToggleableSlot diskSlot;
     private final ToggleableSlot planSlot;
+    private final List<GhostLinkSlot> ghostSlots = new ArrayList<>();
     private Tab activeTab = Tab.CARDS;
 
     public NavControllerMenu(MenuType<?> type, int id, Inventory inv, FriendlyByteBuf extraData) {
-        this(type, id, inv, resolveBlockEntity(inv, extraData.readBlockPos()), true);
+        this(type, id, inv, resolveBlockEntity(inv, extraData.readBlockPos()));
     }
 
     public NavControllerMenu(MenuType<?> type, int id, Inventory inv, OnboardNavControllerBlockEntity be) {
-        this(type, id, inv, be, false);
-    }
-
-    private NavControllerMenu(MenuType<?> type, int id, Inventory inv, OnboardNavControllerBlockEntity be, boolean isClient) {
         super(type, id);
         this.blockEntity = be;
 
@@ -54,18 +61,27 @@ public class NavControllerMenu extends AbstractContainerMenu {
             }
         });
 
-        // Player inventory (3x9 + hotbar)
+        // Player inventory (3x9 + hotbar), visible on both tabs
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inv, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
+                addSlot(new Slot(inv, col + row * 9 + 9, 8 + col * 18, PLAYER_INV_Y + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inv, col, 8 + col * 18, 142));
+            addSlot(new Slot(inv, col, 8 + col * 18, HOTBAR_Y));
         }
 
-        // Logical index range where ghost link slots live in the UI
-        this.ghostStartIndex = this.slots.size();
+        // 2x6 ghost Redstone Link frequency slots (indices 38..49)
+        for (int i = 0; i < OnboardNavControllerBlockEntity.GHOST_LINK_COUNT; i++) {
+            int row = i / 2;
+            int col = i % 2;
+            int gx = GHOST_GRID_X + col * GHOST_COL_STEP;
+            int gy = GHOST_GRID_Y + row * GHOST_ROW_STEP;
+            GhostLinkSlot slot = new GhostLinkSlot(be, i, gx, gy);
+            ghostSlots.add(slot);
+            addSlot(slot);
+        }
+
         applyTabVisibility();
     }
 
@@ -84,22 +100,41 @@ public class NavControllerMenu extends AbstractContainerMenu {
         applyTabVisibility();
     }
 
+    public List<GhostLinkSlot> getGhostSlots() {
+        return ghostSlots;
+    }
+
     private void applyTabVisibility() {
         boolean onCards = (this.activeTab == Tab.CARDS);
         if (this.diskSlot != null) this.diskSlot.setVisible(onCards);
         if (this.planSlot != null) this.planSlot.setVisible(onCards);
+        for (GhostLinkSlot ghost : this.ghostSlots) {
+            ghost.setVisible(!onCards);
+        }
+    }
+
+    @Override
+    public boolean canDragTo(@NotNull Slot slot) {
+        return !(slot instanceof GhostLinkSlot) && super.canDragTo(slot);
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(@NotNull ItemStack stack, @NotNull Slot slot) {
+        return !(slot instanceof GhostLinkSlot) && super.canTakeItemForPickAll(stack, slot);
     }
 
     @Override
     public void clicked(int slotId, int button, @NotNull ClickType clickType, @NotNull Player player) {
-        int ghostIndex = slotId - this.ghostStartIndex;
-        if (this.activeTab == Tab.LINKS && blockEntity != null && ghostIndex >= 0 && ghostIndex < blockEntity.ghostLinks.size()) {
-            if (button == 2 || clickType == ClickType.CLONE) {
-                blockEntity.setGhostLink(ghostIndex, ItemStack.EMPTY);
-            } else {
-                ItemStack carried = getCarried();
-                blockEntity.setGhostLink(ghostIndex, carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
+        if (slotId >= 0 && slotId < this.slots.size() && this.slots.get(slotId) instanceof GhostLinkSlot ghostSlot) {
+            if (!ghostSlot.isActive() || clickType == ClickType.THROW) {
+                return;
             }
+            if (button == 1 || button == 2 || clickType == ClickType.CLONE || getCarried().isEmpty()) {
+                blockEntity.setGhostLink(ghostSlot.ghostIndex, ItemStack.EMPTY);
+            } else {
+                blockEntity.setGhostLink(ghostSlot.ghostIndex, getCarried().copyWithCount(1));
+            }
+            ghostSlot.setChanged();
             return;
         }
         super.clicked(slotId, button, clickType, player);
@@ -107,6 +142,8 @@ public class NavControllerMenu extends AbstractContainerMenu {
 
     @Override
     public @NotNull ItemStack quickMoveStack(@NotNull Player player, int index) {
+        if (index < 0 || index >= 38) return ItemStack.EMPTY;
+
         Slot slot = this.slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
 
@@ -145,6 +182,55 @@ public class NavControllerMenu extends AbstractContainerMenu {
         @Override
         public boolean isActive() {
             return this.visible;
+        }
+    }
+
+    public static class GhostLinkSlot extends Slot {
+        public final int ghostIndex;
+        private final OnboardNavControllerBlockEntity be;
+        private boolean visible = false;
+
+        public GhostLinkSlot(OnboardNavControllerBlockEntity be, int ghostIndex, int x, int y) {
+            super(new SimpleContainer(1), 0, x, y);
+            this.be = be;
+            this.ghostIndex = ghostIndex;
+        }
+
+        public void setVisible(boolean visible) {
+            this.visible = visible;
+        }
+
+        @Override
+        public boolean isActive() {
+            return this.visible;
+        }
+
+        @Override
+        public @NotNull ItemStack getItem() {
+            return be != null ? be.ghostLinks.get(ghostIndex) : ItemStack.EMPTY;
+        }
+
+        @Override
+        public void set(@NotNull ItemStack stack) {
+            if (be != null) {
+                be.setGhostLink(ghostIndex, stack);
+            }
+            setChanged();
+        }
+
+        @Override
+        public boolean mayPlace(@NotNull ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(@NotNull Player player) {
+            return false;
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return 1;
         }
     }
 }

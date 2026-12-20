@@ -1,6 +1,7 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.route.RoutePlanData;
+import com.panda.createnavigated.route.network.BoundNetworkData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
@@ -16,6 +17,11 @@ public class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("route_plan_data", builder -> builder
                     .persistent(RoutePlanData.CODEC)
                     .networkSynchronized(RoutePlanData.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BoundNetworkData>> BOUND_ROUTE_NETWORK =
+            DATA_COMPONENTS.registerComponentType("bound_route_network", builder -> builder
+                    .persistent(BoundNetworkData.CODEC)
+                    .networkSynchronized(BoundNetworkData.STREAM_CODEC));
 
     public static void register(IEventBus modEventBus) {
         DATA_COMPONENTS.register(modEventBus);

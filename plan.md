@@ -34,3 +34,5 @@
 13. Gyro sensor - able to detect the contraptions orientation and velocity
 14. Forward indicator - used by the onboard navigation controller to determine the front of the contraption
 15. Storage Disk
+16. Nuclear Battery
+17. Nuclear Motor

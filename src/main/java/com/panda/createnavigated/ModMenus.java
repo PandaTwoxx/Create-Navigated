@@ -1,5 +1,7 @@
 package com.panda.createnavigated;
 
+import com.panda.createnavigated.menu.ContraptionLinkMenu;
+import com.panda.createnavigated.menu.ContraptionLinkScreen;
 import com.panda.createnavigated.menu.NavControllerMenu;
 import com.panda.createnavigated.menu.NavControllerScreen;
 import com.panda.createnavigated.menu.RoutePlanMenu;
@@ -13,6 +15,10 @@ public class ModMenus {
 
     public static final MenuEntry<RoutePlanMenu> ROUTE_PLAN = CreateNavigated.REGISTRATE
             .menu("route_plan", RoutePlanMenu::new, () -> RoutePlanScreen::new)
+            .register();
+
+    public static final MenuEntry<ContraptionLinkMenu> CONTRAPTION_LINK = CreateNavigated.REGISTRATE
+            .menu("contraption_link", ContraptionLinkMenu::new, () -> ContraptionLinkScreen::new)
             .register();
 
     public static void register() {}

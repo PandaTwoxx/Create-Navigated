@@ -4,6 +4,7 @@ import com.panda.createnavigated.ModItems;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity.RunState;
 import com.panda.createnavigated.network.SetGhostLinkPayload;
+import com.panda.createnavigated.route.nav.SablePoseHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
@@ -41,7 +42,7 @@ public class NavControllerMenu extends AbstractContainerMenu {
     public static final int BTN_ADD_PAIR_BASE = 10;    // 10..15 for channels 0..5
     public static final int BTN_REMOVE_PAIR_BASE = 20; // 20..25 for channels 0..5
 
-    public static final int GUI_WIDTH = 290;
+    public static final int GUI_WIDTH = 264;
     public static final int GUI_HEIGHT = 230;
     public static final int INV_X = 51;
     public static final int INV_Y = 148;
@@ -200,6 +201,9 @@ public class NavControllerMenu extends AbstractContainerMenu {
 
     public int getPairCount(int channel) {
         if (channel < 0 || channel >= OnboardNavControllerBlockEntity.CHANNEL_COUNT) return 1;
+        if (be != null && be.getLevel() != null && !be.getLevel().isClientSide) {
+            return be.getPairCount(channel);
+        }
         return syncedPairCounts[channel];
     }
 
@@ -232,6 +236,7 @@ public class NavControllerMenu extends AbstractContainerMenu {
                 if (id == BTN_START) be.startRoute();
                 else if (id == BTN_PAUSE) be.pauseRoute();
                 else be.stopRoute();
+                broadcastChanges();
             }
             return true;
         }
@@ -239,6 +244,7 @@ public class NavControllerMenu extends AbstractContainerMenu {
             int ch = id - BTN_ADD_PAIR_BASE;
             if (!player.level().isClientSide && be != null) {
                 be.addPair(ch);
+                broadcastChanges();
             }
             return true;
         }
@@ -246,6 +252,7 @@ public class NavControllerMenu extends AbstractContainerMenu {
             int ch = id - BTN_REMOVE_PAIR_BASE;
             if (!player.level().isClientSide && be != null) {
                 be.removePair(ch);
+                broadcastChanges();
             }
             return true;
         }
@@ -326,7 +333,7 @@ public class NavControllerMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(@NotNull Player player) {
         if (be == null) return false;
-        return player.distanceToSqr(blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5) <= 64.0;
+        return SablePoseHelper.distanceSquared(player.level(), player.position(), blockPos) <= 64.0;
     }
 
     public class GhostLinkSlot extends Slot {

@@ -55,6 +55,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     private final String[] redstoneLevelTexts = new String[RouteConfig.CHANNEL_COUNT];
     private final List<ResourceLocation> roadBlocks = new ArrayList<>();
     private String cruisingAltText;
+    private String arrivalRadiusText;
     private boolean ballisticTrajectory;
     private boolean hasDock;
     private String dockXText;
@@ -89,6 +90,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     private EditBox dockYBox;
     private EditBox dockZBox;
     private EditBox cruisingAltBox;
+    private EditBox arrivalRadiusBox;
     private EditBox roadBlockBox;
 
     public RoutePlanScreen(RoutePlanMenu menu, Inventory playerInventory, Component title) {
@@ -105,6 +107,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         }
         this.roadBlocks.addAll(cfg.roadBlocks());
         this.cruisingAltText = String.valueOf(cfg.cruisingAltitude());
+        this.arrivalRadiusText = String.valueOf(cfg.arrivalRadius());
         this.ballisticTrajectory = cfg.ballisticTrajectory();
         this.hasDock = cfg.hasDock();
         this.dockXText = String.valueOf(cfg.dockPos().getX());
@@ -138,6 +141,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         dockYBox = null;
         dockZBox = null;
         cruisingAltBox = null;
+        arrivalRadiusBox = null;
         roadBlockBox = null;
         for (int i = 0; i < RouteConfig.CHANNEL_COUNT; i++) {
             redstoneBoxes[i] = null;
@@ -287,8 +291,9 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
             rebuildWidgets();
         }).bounds(x + 10, y + 45, 140, 17).build());
 
-        cruisingAltBox = createBox(x + 224, y + 46, 74, 15, 6, cruisingAltText, "Y");
+        cruisingAltBox = createBox(x + 196, y + 46, 34, 15, 4, cruisingAltText, "Y");
         cruisingAltBox.setEditable(mode == RouteMode.MODE_3D);
+        arrivalRadiusBox = createBox(x + 260, y + 46, 38, 15, 2, arrivalRadiusText, "1-32");
 
         // Dock X/Y/Z + Set/Clear toggle
         dockXBox = createBox(x + 48, y + 68, 46, 15, 8, dockXText, "X");
@@ -412,6 +417,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         if (dockYBox != null) dockYText = dockYBox.getValue().trim();
         if (dockZBox != null) dockZText = dockZBox.getValue().trim();
         if (cruisingAltBox != null) cruisingAltText = cruisingAltBox.getValue().trim();
+        if (arrivalRadiusBox != null) arrivalRadiusText = arrivalRadiusBox.getValue().trim();
         if (roadBlockBox != null) roadBlockInputText = roadBlockBox.getValue().trim();
     }
 
@@ -436,7 +442,8 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                 parseIntOr(cruisingAltText, 100),
                 ballisticTrajectory,
                 hasDock,
-                dock
+                dock,
+                RouteConfig.clampArrivalRadius(parseIntOr(arrivalRadiusText, RouteConfig.DEFAULT_ARRIVAL_RADIUS))
         );
 
         RoutePlanData data = new RoutePlanData(config, List.copyOf(instructions));
@@ -515,7 +522,8 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                     10, 192, MUTED_TEXT, false);
         } else {
             int altColor = (mode == RouteMode.MODE_3D) ? GOLD_TEXT : MUTED_TEXT;
-            guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.cruise_y"), 158, 50, altColor, false);
+            guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.cruise_y"), 156, 50, altColor, false);
+            guiGraphics.drawString(this.font, "Rad:", 236, 50, GOLD_TEXT, false);
             guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.dock"), 10, 72, GOLD_TEXT, false);
 
             guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.max_redstone"), 10, 86, GOLD_TEXT, false);

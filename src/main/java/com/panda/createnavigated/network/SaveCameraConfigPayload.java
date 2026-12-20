@@ -2,6 +2,7 @@ package com.panda.createnavigated.network;
 
 import com.panda.createnavigated.CreateNavigated;
 import com.panda.createnavigated.blockentity.CameraSensorBlockEntity;
+import com.panda.createnavigated.route.nav.SablePoseHelper;
 import com.panda.createnavigated.menu.CameraSensorMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -59,7 +60,7 @@ public record SaveCameraConfigPayload(
             if (!(context.player() instanceof ServerPlayer player)) return;
             if (!(player.containerMenu instanceof CameraSensorMenu menu)) return;
             if (!menu.blockPos.equals(payload.pos())) return;
-            if (player.distanceToSqr(payload.pos().getCenter()) > 64.0) return;
+            if (SablePoseHelper.distanceSquared(player.level(), player.position(), payload.pos()) > 64.0) return;
 
             BlockEntity be = player.level().getBlockEntity(payload.pos());
             if (be instanceof CameraSensorBlockEntity cam) {

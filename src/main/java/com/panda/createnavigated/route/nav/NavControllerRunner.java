@@ -8,8 +8,9 @@ import com.panda.createnavigated.route.RouteConfig;
 import com.panda.createnavigated.route.RouteInstruction;
 import com.panda.createnavigated.route.RouteMode;
 import com.panda.createnavigated.route.RoutePlanData;
+import com.panda.createnavigated.route.nav.SablePoseHelper.WorldPose;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -153,7 +154,10 @@ public class NavControllerRunner {
     }
 
     private void handleTravel(ServerLevel level, OnboardNavControllerBlockEntity controller, RouteConfig config, BlockPos goal, int[] out) {
-        BlockPos current = controller.getBlockPos();
+        WorldPose wp = SablePoseHelper.resolveWorldPose(
+                level, controller.getBlockPos(), controller.getBlockState(), OnboardNavControllerBlock.FACING
+        );
+        BlockPos current = BlockPos.containing(wp.position());
 
         if (!pathComputed) {
             activePath.clear();
@@ -175,8 +179,29 @@ public class NavControllerRunner {
             pathComputed = true;
         }
 
-        while (!activePath.isEmpty() && current.distSqr(activePath.peekFirst()) <= ARRIVAL_RADIUS_SQR) {
-            activePath.pollFirst();
+        double finalRadius = config.arrivalRadius();
+        double stepRadius = Math.min(finalRadius, 3.0);
+
+        while (!activePath.isEmpty()) {
+            boolean isFinalNode = activePath.size() == 1;
+            double radius = isFinalNode ? finalRadius : stepRadius;
+            double radiusSqr = radius * radius;
+            Vec3 nodeCenter = Vec3.atCenterOf(activePath.peekFirst());
+
+            double distSqr;
+            if (isFinalNode && config.mode() == RouteMode.MODE_2D) {
+                double dx = wp.position().x - nodeCenter.x;
+                double dz = wp.position().z - nodeCenter.z;
+                distSqr = dx * dx + dz * dz;
+            } else {
+                distSqr = wp.position().distanceToSqr(nodeCenter);
+            }
+
+            if (distSqr <= radiusSqr) {
+                activePath.pollFirst();
+            } else {
+                break;
+            }
         }
 
         if (activePath.isEmpty()) {
@@ -185,11 +210,14 @@ public class NavControllerRunner {
         }
 
         BlockPos target = activePath.peekFirst();
-        steerToward(controller.getBlockState(), current, target, config.controlMode(), out);
+        steerToward(wp, Vec3.atCenterOf(target), config.controlMode(), out);
     }
 
     private void handleMapRoad(ServerLevel level, OnboardNavControllerBlockEntity controller, RouteConfig config, int[] out) {
-        BlockPos pos = controller.getBlockPos();
+        WorldPose wp = SablePoseHelper.resolveWorldPose(
+                level, controller.getBlockPos(), controller.getBlockState(), OnboardNavControllerBlock.FACING
+        );
+        BlockPos pos = BlockPos.containing(wp.position());
         if (mapRoadStartPos == null) {
             mapRoadStartPos = pos.immutable();
             mapRoadTicks = 0;
@@ -229,25 +257,17 @@ public class NavControllerRunner {
         }
     }
 
-    private void steerToward(BlockState state, BlockPos current, BlockPos target, ControlMode controlMode, int[] out) {
-        Direction facing = state.hasProperty(OnboardNavControllerBlock.FACING)
-                ? state.getValue(OnboardNavControllerBlock.FACING)
-                : Direction.NORTH;
-
-        double dx = target.getX() - current.getX();
-        double dy = target.getY() - current.getY();
-        double dz = target.getZ() - current.getZ();
-
-        double fx = facing.getStepX();
-        double fz = facing.getStepZ();
-        double forwardDot = dx * fx + dz * fz;
-        double rightDot = -dx * fz + dz * fx;
+    private void steerToward(WorldPose wp, Vec3 target, ControlMode controlMode, int[] out) {
+        Vec3 toTarget = target.subtract(wp.position());
+        double forwardDot = toTarget.dot(wp.forward());
+        double rightDot = toTarget.dot(wp.right());
+        double upDot = toTarget.dot(wp.up());
 
         if (controlMode == ControlMode.PLANE) {
-            if (dy > 1.0) {
-                out[0] = strengthFromDelta(dy, 16.0);
-            } else if (dy < -1.0) {
-                out[1] = strengthFromDelta(-dy, 16.0);
+            if (upDot > 1.0) {
+                out[0] = strengthFromDelta(upDot, 16.0);
+            } else if (upDot < -1.0) {
+                out[1] = strengthFromDelta(-upDot, 16.0);
             }
             if (rightDot < -1.0) {
                 out[2] = strengthFromDelta(-rightDot, 16.0);
@@ -265,10 +285,10 @@ public class NavControllerRunner {
             } else if (rightDot > 0.75) {
                 out[3] = strengthFromDelta(rightDot, 12.0);
             }
-            if (dy > 0.75) {
-                out[4] = strengthFromDelta(dy, 12.0);
-            } else if (dy < -0.75) {
-                out[5] = strengthFromDelta(-dy, 12.0);
+            if (upDot > 0.75) {
+                out[4] = strengthFromDelta(upDot, 12.0);
+            } else if (upDot < -0.75) {
+                out[5] = strengthFromDelta(-upDot, 12.0);
             }
         }
     }

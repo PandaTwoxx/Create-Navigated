@@ -119,7 +119,7 @@ public final class RoutePathfinder {
             cur = cameFrom.get(cur);
         }
         Collections.reverse(path);
-        if (path.isEmpty() || path.get(path.size() - 1).distManhattan(finalGoal) > 1) {
+        if (path.isEmpty() || !path.get(path.size() - 1).equals(finalGoal)) {
             path.add(finalGoal.immutable());
         }
         return path;

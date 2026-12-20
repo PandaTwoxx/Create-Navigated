@@ -108,7 +108,6 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
         }
     }
 
-
     public void acceptGhostIngredient(GhostLinkSlot slot, ItemStack stack) {
         menu.acceptGhostItem(slot, stack);
     }
@@ -177,7 +176,7 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
 
     @Override
     protected void renderLabels(@NotNull GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, title, 128, 10, COL_GOLD, false);
+        g.drawString(font, font.plainSubstrByWidth(title.getString(), imageWidth - 134), 126, 10, COL_GOLD, false);
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, COL_MUTED, false);
 
         if (menu.getActiveTab() == Tab.CARDS) {

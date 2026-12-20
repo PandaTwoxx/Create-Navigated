@@ -7,6 +7,7 @@ import com.panda.createnavigated.item.StorageDiskItem;
 import com.panda.createnavigated.menu.NavControllerMenu;
 import com.panda.createnavigated.route.ControlMode;
 import com.panda.createnavigated.route.nav.NavControllerRunner;
+import com.panda.createnavigated.route.nav.SablePoseHelper;
 import com.panda.createnavigated.route.network.IRouteNetworkHost;
 import com.panda.createnavigated.route.network.RouteNetworkNodeType;
 import com.panda.createnavigated.route.network.RouteNetworkSavedData;
@@ -532,7 +533,7 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
 
         @Override
         public BlockPos getLocation() {
-            return getBlockPos();
+            return SablePoseHelper.projectBlockPos(level, getBlockPos());
         }
     }
 }

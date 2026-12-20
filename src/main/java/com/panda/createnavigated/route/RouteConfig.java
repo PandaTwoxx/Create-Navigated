@@ -25,11 +25,15 @@ public record RouteConfig(
         int cruisingAltitude,
         boolean ballisticTrajectory,
         boolean hasDock,
-        BlockPos dockPos
+        BlockPos dockPos,
+        int arrivalRadius
 ) {
 
     public static final int CHANNEL_COUNT = OnboardNavControllerBlockEntity.CHANNEL_COUNT;
     public static final int MAX_ROAD_BLOCKS = 16;
+    public static final int DEFAULT_ARRIVAL_RADIUS = 3;
+    public static final int MIN_ARRIVAL_RADIUS = 1;
+    public static final int MAX_ARRIVAL_RADIUS = 32;
 
     public static final List<Integer> DEFAULT_REDSTONE_LEVELS = List.of(15, 15, 15, 15, 15, 15);
 
@@ -41,7 +45,8 @@ public record RouteConfig(
             100,
             false,
             false,
-            BlockPos.ZERO
+            BlockPos.ZERO,
+            DEFAULT_ARRIVAL_RADIUS
     );
 
     public static final Codec<RouteConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -52,7 +57,8 @@ public record RouteConfig(
             Codec.INT.optionalFieldOf("cruising_altitude", 100).forGetter(RouteConfig::cruisingAltitude),
             Codec.BOOL.optionalFieldOf("ballistic_trajectory", false).forGetter(RouteConfig::ballisticTrajectory),
             Codec.BOOL.optionalFieldOf("has_dock", false).forGetter(RouteConfig::hasDock),
-            BlockPos.CODEC.optionalFieldOf("dock_pos", BlockPos.ZERO).forGetter(RouteConfig::dockPos)
+            BlockPos.CODEC.optionalFieldOf("dock_pos", BlockPos.ZERO).forGetter(RouteConfig::dockPos),
+            Codec.INT.optionalFieldOf("arrival_radius", DEFAULT_ARRIVAL_RADIUS).forGetter(RouteConfig::arrivalRadius)
     ).apply(instance, RouteConfig::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RouteConfig> STREAM_CODEC = StreamCodec.of(
@@ -73,6 +79,7 @@ public record RouteConfig(
                 buf.writeBoolean(config.ballisticTrajectory());
                 buf.writeBoolean(config.hasDock());
                 buf.writeBlockPos(config.dockPos());
+                buf.writeVarInt(config.arrivalRadius());
             },
             buf -> {
                 RouteMode mode = RouteMode.fromKey(buf.readUtf(8));
@@ -92,8 +99,9 @@ public record RouteConfig(
                 boolean ballistic = buf.readBoolean();
                 boolean hasDock = buf.readBoolean();
                 BlockPos dockPos = buf.readBlockPos();
+                int arrivalRadius = buf.readVarInt();
 
-                return new RouteConfig(mode, controlMode, levels, roads, cruisingY, ballistic, hasDock, dockPos);
+                return new RouteConfig(mode, controlMode, levels, roads, cruisingY, ballistic, hasDock, dockPos, arrivalRadius);
             }
     );
 
@@ -124,6 +132,7 @@ public record RouteConfig(
 
         cruisingAltitude = Math.max(-64, Math.min(512, cruisingAltitude));
         dockPos = dockPos == null ? BlockPos.ZERO : dockPos.immutable();
+        arrivalRadius = clampArrivalRadius(arrivalRadius);
     }
 
     public int getMaxRedstoneLevel(int channelIndex) {
@@ -139,5 +148,9 @@ public record RouteConfig(
 
     public static int clampLevel(int value) {
         return Math.max(0, Math.min(15, value));
+    }
+
+    public static int clampArrivalRadius(int value) {
+        return Math.max(MIN_ARRIVAL_RADIUS, Math.min(MAX_ARRIVAL_RADIUS, value));
     }
 }

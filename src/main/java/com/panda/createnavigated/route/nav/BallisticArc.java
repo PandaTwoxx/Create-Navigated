@@ -15,9 +15,11 @@ public final class BallisticArc {
 
     public static List<BlockPos> sample(BlockPos start, BlockPos target, int cruisingAltitude, int segments) {
         int steps = Math.max(4, Math.min(32, segments));
+        double horizDist = Math.hypot(target.getX() - start.getX(), target.getZ() - start.getZ());
         double peakBase = Math.max(Math.max(start.getY(), target.getY()), cruisingAltitude);
         double midBase = 0.5 * (start.getY() + target.getY());
-        double arcHeight = Math.max(8.0, (peakBase + 6.0) - midBase);
+        double minArc = Math.min(8.0, Math.max(1.0, horizDist * 0.35));
+        double arcHeight = Math.max(minArc, (peakBase + minArc * 0.75) - midBase);
 
         List<BlockPos> points = new ArrayList<>(steps);
         for (int i = 1; i <= steps; i++) {

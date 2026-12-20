@@ -2,6 +2,7 @@ package com.panda.createnavigated.network;
 
 import com.panda.createnavigated.CreateNavigated;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
+import com.panda.createnavigated.route.nav.SablePoseHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -36,7 +37,7 @@ public record SetGhostLinkPayload(BlockPos pos, int slotIndex, ItemStack stack) 
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             if (payload.slotIndex() < 0 || payload.slotIndex() >= OnboardNavControllerBlockEntity.GHOST_LINK_COUNT) return;
-            if (player.distanceToSqr(payload.pos().getX() + 0.5, payload.pos().getY() + 0.5, payload.pos().getZ() + 0.5) > 64.0) return;
+            if (SablePoseHelper.distanceSquared(player.level(), player.position(), payload.pos()) > 64.0) return;
 
             BlockEntity be = player.level().getBlockEntity(payload.pos());
             if (be instanceof OnboardNavControllerBlockEntity controller) {

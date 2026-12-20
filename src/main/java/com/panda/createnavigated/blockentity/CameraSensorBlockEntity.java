@@ -3,6 +3,8 @@ package com.panda.createnavigated.blockentity;
 import com.panda.createnavigated.ModMenus;
 import com.panda.createnavigated.block.CameraSensorBlock;
 import com.panda.createnavigated.menu.CameraSensorMenu;
+import com.panda.createnavigated.route.nav.SablePoseHelper;
+import com.panda.createnavigated.route.nav.SablePoseHelper.WorldPose;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -87,24 +89,22 @@ public class CameraSensorBlockEntity extends BlockEntity implements MenuProvider
         BlockEntity raw = serverLevel.getBlockEntity(linkedControllerPos);
         if (!(raw instanceof OnboardNavControllerBlockEntity controller)) return;
 
-        Direction facing = state.hasProperty(CameraSensorBlock.FACING)
-                ? state.getValue(CameraSensorBlock.FACING)
-                : Direction.NORTH;
-        Direction right = facing.getClockWise();
-
+        WorldPose wp = SablePoseHelper.resolveWorldPose(serverLevel, worldPosition, state, CameraSensorBlock.FACING);
         int halfW = width / 2;
         int halfH = height / 2;
-        Vec3 origin = Vec3.atCenterOf(worldPosition);
+        Vec3 origin = wp.position();
+        BlockPos originBlock = BlockPos.containing(origin);
 
         for (int d = 1; d <= depth; d++) {
             for (int w = -halfW; w < -halfW + width; w++) {
                 for (int h = -halfH; h < -halfH + height; h++) {
-                    BlockPos target = worldPosition
-                            .relative(facing, d)
-                            .relative(right, w + lateralOffset)
-                            .above(h + verticalOffset);
+                    Vec3 targetVec = origin
+                            .add(wp.forward().scale(d))
+                            .add(wp.right().scale(w + lateralOffset))
+                            .add(wp.up().scale(h + verticalOffset));
+                    BlockPos target = BlockPos.containing(targetVec);
 
-                    if (floorOcclusion && target.getY() < worldPosition.getY() - 1) {
+                    if (floorOcclusion && target.getY() < originBlock.getY() - 1) {
                         continue;
                     }
                     if (!serverLevel.isLoaded(target)) continue;
@@ -112,7 +112,7 @@ public class CameraSensorBlockEntity extends BlockEntity implements MenuProvider
                     BlockState bs = serverLevel.getBlockState(target);
                     if (bs.isAir()) continue;
 
-                    if (isOccluded(serverLevel, origin, target)) {
+                    if (isOccluded(serverLevel, origin, originBlock, target)) {
                         continue;
                     }
 
@@ -127,7 +127,7 @@ public class CameraSensorBlockEntity extends BlockEntity implements MenuProvider
     /**
      * Lightweight stepped line-of-sight check so the camera cannot see through solid walls or floor.
      */
-    private boolean isOccluded(ServerLevel level, Vec3 origin, BlockPos target) {
+    private boolean isOccluded(ServerLevel level, Vec3 origin, BlockPos originBlock, BlockPos target) {
         Vec3 dest = Vec3.atCenterOf(target);
         Vec3 delta = dest.subtract(origin);
         double dist = delta.length();
@@ -141,7 +141,8 @@ public class CameraSensorBlockEntity extends BlockEntity implements MenuProvider
                     origin.y + delta.y * t,
                     origin.z + delta.z * t
             );
-            if (sample.equals(worldPosition) || sample.equals(target)) continue;
+            if (sample.equals(originBlock) || sample.equals(worldPosition) || sample.equals(target)) continue;
+            if (!level.isLoaded(sample)) return true;
             BlockState bs = level.getBlockState(sample);
             if (!bs.isAir() && !bs.getCollisionShape(level, sample).isEmpty()) {
                 return true;

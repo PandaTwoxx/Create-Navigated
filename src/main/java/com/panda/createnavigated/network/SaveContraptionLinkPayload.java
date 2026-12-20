@@ -2,6 +2,7 @@ package com.panda.createnavigated.network;
 
 import com.panda.createnavigated.CreateNavigated;
 import com.panda.createnavigated.blockentity.ContraptionLinkBlockEntity;
+import com.panda.createnavigated.route.nav.SablePoseHelper;
 import com.panda.createnavigated.menu.ContraptionLinkMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -61,7 +62,7 @@ public record SaveContraptionLinkPayload(
             if (!(context.player() instanceof ServerPlayer player)) return;
             if (!(player.containerMenu instanceof ContraptionLinkMenu menu)) return;
             if (!menu.blockPos.equals(payload.pos())) return;
-            if (player.distanceToSqr(payload.pos().getCenter()) > 64.0) return;
+            if (SablePoseHelper.distanceSquared(player.level(), player.position(), payload.pos()) > 64.0) return;
 
             BlockEntity be = player.level().getBlockEntity(payload.pos());
             if (!(be instanceof ContraptionLinkBlockEntity link)) return;

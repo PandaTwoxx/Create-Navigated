@@ -1,5 +1,7 @@
 package com.panda.createnavigated;
 
+import com.panda.createnavigated.menu.CameraSensorMenu;
+import com.panda.createnavigated.menu.CameraSensorScreen;
 import com.panda.createnavigated.menu.ContraptionLinkMenu;
 import com.panda.createnavigated.menu.ContraptionLinkScreen;
 import com.panda.createnavigated.menu.NavControllerMenu;
@@ -19,6 +21,10 @@ public class ModMenus {
 
     public static final MenuEntry<ContraptionLinkMenu> CONTRAPTION_LINK = CreateNavigated.REGISTRATE
             .menu("contraption_link", ContraptionLinkMenu::new, () -> ContraptionLinkScreen::new)
+            .register();
+
+    public static final MenuEntry<CameraSensorMenu> CAMERA_SENSOR = CreateNavigated.REGISTRATE
+            .menu("camera_sensor", CameraSensorMenu::new, () -> CameraSensorScreen::new)
             .register();
 
     public static void register() {}

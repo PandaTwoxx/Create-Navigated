@@ -14,12 +14,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Pure data configuration stored on a Route Plan item (no pathfinding logic).
- * Matches OnboardNavControllerBlockEntity.CHANNEL_COUNT (6 channels: Forward, Backward,
- * Steer Left, Steer Right, Up, Down).
+ * Route configuration stored on a Route Plan item.
+ * Keeps original 6-channel STANDARD mode and adds optional PLANE flight mode.
  */
 public record RouteConfig(
         RouteMode mode,
+        ControlMode controlMode,
         List<Integer> maxRedstoneLevels,
         List<ResourceLocation> roadBlocks,
         int cruisingAltitude,
@@ -35,6 +35,7 @@ public record RouteConfig(
 
     public static final RouteConfig DEFAULT = new RouteConfig(
             RouteMode.MODE_2D,
+            ControlMode.STANDARD,
             DEFAULT_REDSTONE_LEVELS,
             List.of(),
             100,
@@ -45,6 +46,7 @@ public record RouteConfig(
 
     public static final Codec<RouteConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             RouteMode.CODEC.optionalFieldOf("mode", RouteMode.MODE_2D).forGetter(RouteConfig::mode),
+            ControlMode.CODEC.optionalFieldOf("control_mode", ControlMode.STANDARD).forGetter(RouteConfig::controlMode),
             Codec.INT.listOf().optionalFieldOf("max_redstone_levels", DEFAULT_REDSTONE_LEVELS).forGetter(RouteConfig::maxRedstoneLevels),
             ResourceLocation.CODEC.listOf().optionalFieldOf("road_blocks", List.of()).forGetter(RouteConfig::roadBlocks),
             Codec.INT.optionalFieldOf("cruising_altitude", 100).forGetter(RouteConfig::cruisingAltitude),
@@ -56,6 +58,7 @@ public record RouteConfig(
     public static final StreamCodec<RegistryFriendlyByteBuf, RouteConfig> STREAM_CODEC = StreamCodec.of(
             (buf, config) -> {
                 buf.writeUtf(config.mode().getSerializedName(), 8);
+                buf.writeUtf(config.controlMode().getSerializedName(), 16);
                 for (int i = 0; i < CHANNEL_COUNT; i++) {
                     buf.writeVarInt(config.getMaxRedstoneLevel(i));
                 }
@@ -73,6 +76,7 @@ public record RouteConfig(
             },
             buf -> {
                 RouteMode mode = RouteMode.fromKey(buf.readUtf(8));
+                ControlMode controlMode = ControlMode.fromKey(buf.readUtf(16));
                 List<Integer> levels = new ArrayList<>(CHANNEL_COUNT);
                 for (int i = 0; i < CHANNEL_COUNT; i++) {
                     levels.add(buf.readVarInt());
@@ -89,12 +93,13 @@ public record RouteConfig(
                 boolean hasDock = buf.readBoolean();
                 BlockPos dockPos = buf.readBlockPos();
 
-                return new RouteConfig(mode, levels, roads, cruisingY, ballistic, hasDock, dockPos);
+                return new RouteConfig(mode, controlMode, levels, roads, cruisingY, ballistic, hasDock, dockPos);
             }
     );
 
     public RouteConfig {
         mode = mode == null ? RouteMode.MODE_2D : mode;
+        controlMode = controlMode == null ? ControlMode.STANDARD : controlMode;
 
         List<Integer> normalizedLevels = new ArrayList<>(CHANNEL_COUNT);
         for (int i = 0; i < CHANNEL_COUNT; i++) {
@@ -126,6 +131,10 @@ public record RouteConfig(
             return 15;
         }
         return maxRedstoneLevels.get(channelIndex);
+    }
+
+    public boolean isRoadBlock(ResourceLocation blockId) {
+        return blockId != null && roadBlocks.contains(blockId);
     }
 
     public static int clampLevel(int value) {

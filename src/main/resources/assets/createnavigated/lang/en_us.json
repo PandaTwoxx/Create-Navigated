@@ -67,5 +67,20 @@
   "tooltip.createnavigated.contraption_link.clear_hint": "Shift + Right-click air to clear binding",
   "message.createnavigated.contraption_link.bound": "Bound to network: %s",
   "message.createnavigated.contraption_link.target_unbound": "That Contraption Link is not bound to a network",
-  "message.createnavigated.contraption_link.cleared": "Cleared Route Network binding"
+  "message.createnavigated.contraption_link.cleared": "Cleared Route Network binding",
+  "block.createnavigated.camera_sensor": "Camera Sensor",
+  "gui.createnavigated.route_plan.control.standard": "Controls: Standard",
+  "gui.createnavigated.route_plan.control.plane": "Controls: Plane",
+  "tooltip.createnavigated.storage_disk.usage": "Stored: %s / %s blocks",
+  "tooltip.createnavigated.camera_sensor.linked": "Linked Controller: (%s, %s, %s)",
+  "tooltip.createnavigated.camera_sensor.unlinked": "Right-click a Nav Controller to link",
+  "message.createnavigated.camera_sensor.linked": "Camera linked to Controller (%s, %s, %s)",
+  "message.createnavigated.camera_sensor.cleared": "Cleared Camera Controller link",
+  "gui.createnavigated.camera_sensor.width": "Width (1-10):",
+  "gui.createnavigated.camera_sensor.height": "Height (1-10):",
+  "gui.createnavigated.camera_sensor.depth": "Depth (1-10):",
+  "gui.createnavigated.camera_sensor.lat_offset": "Lateral (-5..5):",
+  "gui.createnavigated.camera_sensor.vert_offset": "Vertical (-5..5):",
+  "gui.createnavigated.camera_sensor.floor_occlusion": "Floor Occl: %s",
+  "gui.createnavigated.camera_sensor.save": "Save"
 }

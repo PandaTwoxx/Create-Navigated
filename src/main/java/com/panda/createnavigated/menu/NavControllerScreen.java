@@ -1,7 +1,9 @@
 package com.panda.createnavigated.menu;
 
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
-import com.panda.createnavigated.network.SetGhostLinkPayload;
+import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity.RunState;
+import com.panda.createnavigated.menu.NavControllerMenu.GhostLinkSlot;
+import com.panda.createnavigated.menu.NavControllerMenu.Tab;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -9,131 +11,208 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class NavControllerScreen extends AbstractContainerScreen<NavControllerMenu> {
-    private static final int BG_DARK_BLUE = 0xFF283747;
-    private static final int PANEL_BORDER = 0xFF141D26;
-    private static final int SLOT_BG = 0xFF1E2B38;
-    private static final int SLOT_BORDER = 0xFF476078;
-    private static final int GOLD_TEXT = 0xFFE6C27A;
-    private static final int GOLD_ACCENT = 0xFFD4A857;
-    private static final int GHOST_BG = 0xFF2E273B;
-    private static final int GHOST_BORDER = 0xFFB589D6;
 
-    public record GhostSlotTarget(int ghostIndex, int x, int y, int width, int height) {}
+    private static final int COL_BG = 0xFF242A33;
+    private static final int COL_BORDER = 0xFF4A5568;
+    private static final int COL_PANEL = 0xFF2E3642;
+    private static final int COL_SLOT_BG = 0xFF1B2028;
+    private static final int COL_GOLD = 0xFFE6C36A;
+    private static final int COL_TEXT = 0xFFE2E8F0;
+    private static final int COL_MUTED = 0xFF94A3B8;
 
-    public NavControllerScreen(NavControllerMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 236;
-        this.inventoryLabelY = NavControllerMenu.PLAYER_INV_Y - 11;
+    private Button cardsTabBtn;
+    private Button linksTabBtn;
+    private Button startButton;
+    private Button pauseButton;
+    private Button stopButton;
+    private final Button[] addPairButtons = new Button[OnboardNavControllerBlockEntity.CHANNEL_COUNT];
+    private final Button[] removePairButtons = new Button[OnboardNavControllerBlockEntity.CHANNEL_COUNT];
+
+    public NavControllerScreen(NavControllerMenu menu, Inventory inv, Component title) {
+        super(menu, inv, title);
+        this.imageWidth = NavControllerMenu.GUI_WIDTH;
+        this.imageHeight = NavControllerMenu.GUI_HEIGHT;
+        this.inventoryLabelX = NavControllerMenu.INV_X;
+        this.inventoryLabelY = NavControllerMenu.INV_Y - 10;
     }
 
     @Override
     protected void init() {
         super.init();
 
-        addRenderableWidget(Button.builder(Component.literal("Cards"), btn ->
-                switchTab(NavControllerMenu.Tab.CARDS)
-        ).bounds(this.leftPos + 6, this.topPos - 18, 56, 16).build());
+        // Tab buttons (synced via clickMenuButton so server isActive() stays accurate)
+        cardsTabBtn = addRenderableWidget(
+                Button.builder(Component.literal("Cards"), b -> sendMenuButton(NavControllerMenu.TAB_CARDS))
+                        .bounds(leftPos + 8, topPos + 6, 54, 16)
+                        .build()
+        );
+        linksTabBtn = addRenderableWidget(
+                Button.builder(Component.literal("Links"), b -> sendMenuButton(NavControllerMenu.TAB_LINKS))
+                        .bounds(leftPos + 66, topPos + 6, 54, 16)
+                        .build()
+        );
 
-        addRenderableWidget(Button.builder(Component.literal("Links"), btn ->
-                switchTab(NavControllerMenu.Tab.LINKS)
-        ).bounds(this.leftPos + 66, this.topPos - 18, 56, 16).build());
+        // Route transport controls (Cards tab)
+        int btnW = 62;
+        int gap = 8;
+        int rowX = leftPos + (imageWidth - (btnW * 3 + gap * 2)) / 2;
+        int btnY = topPos + 104;
+        startButton = addRenderableWidget(
+                Button.builder(Component.literal("Start"), b -> sendMenuButton(NavControllerMenu.BTN_START))
+                        .bounds(rowX, btnY, btnW, 18)
+                        .build()
+        );
+        pauseButton = addRenderableWidget(
+                Button.builder(Component.literal("Pause"), b -> sendMenuButton(NavControllerMenu.BTN_PAUSE))
+                        .bounds(rowX + btnW + gap, btnY, btnW, 18)
+                        .build()
+        );
+        stopButton = addRenderableWidget(
+                Button.builder(Component.literal("Stop"), b -> sendMenuButton(NavControllerMenu.BTN_STOP))
+                        .bounds(rowX + (btnW + gap) * 2, btnY, btnW, 18)
+                        .build()
+        );
 
+        // Per-channel "-" / "+" buttons (Links tab)
+        for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
+            final int channel = ch;
+            int rowY = topPos + NavControllerMenu.LINKS_START_Y + ch * NavControllerMenu.LINKS_ROW_HEIGHT + 1;
+            removePairButtons[ch] = addRenderableWidget(
+                    Button.builder(Component.literal("-"), b -> sendMenuButton(NavControllerMenu.BTN_REMOVE_PAIR_BASE + channel))
+                            .bounds(leftPos + 232, rowY, 12, 14)
+                            .build()
+            );
+            addPairButtons[ch] = addRenderableWidget(
+                    Button.builder(Component.literal("+"), b -> sendMenuButton(NavControllerMenu.BTN_ADD_PAIR_BASE + channel))
+                            .bounds(leftPos + 246, rowY, 12, 14)
+                            .build()
+            );
+        }
+
+        updateWidgetStates();
     }
 
-    private void switchTab(NavControllerMenu.Tab tab) {
-        this.menu.setActiveTab(tab);
-        if (this.minecraft != null && this.minecraft.gameMode != null) {
-            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, tab.ordinal());
+    private void sendMenuButton(int buttonId) {
+        if (buttonId == NavControllerMenu.TAB_CARDS) {
+            menu.setActiveTab(Tab.CARDS);
+            updateWidgetStates();
+        } else if (buttonId == NavControllerMenu.TAB_LINKS) {
+            menu.setActiveTab(Tab.LINKS);
+            updateWidgetStates();
+        }
+        if (minecraft != null && minecraft.gameMode != null) {
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, buttonId);
         }
     }
 
 
-    public List<GhostSlotTarget> getGhostSlots() {
-        List<GhostSlotTarget> targets = new ArrayList<>();
-        if (this.menu.getActiveTab() != NavControllerMenu.Tab.LINKS) {
-            return targets;
-        }
-        for (NavControllerMenu.GhostLinkSlot slot : this.menu.getGhostSlots()) {
-            if (slot.isActive()) {
-                targets.add(new GhostSlotTarget(
-                        slot.ghostIndex,
-                        this.leftPos + slot.x,
-                        this.topPos + slot.y,
-                        16,
-                        16
-                ));
-            }
-        }
-        return targets;
+    public void acceptGhostIngredient(GhostLinkSlot slot, ItemStack stack) {
+        menu.acceptGhostItem(slot, stack);
     }
 
-    public void acceptGhostItem(int ghostIndex, ItemStack stack) {
-        if (this.menu.blockEntity == null) return;
-        ItemStack copy = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
-        this.menu.blockEntity.setGhostLink(ghostIndex, copy);
-        PacketDistributor.sendToServer(new SetGhostLinkPayload(
-                this.menu.blockEntity.getBlockPos(),
-                ghostIndex,
-                copy
-        ));
+    private void updateWidgetStates() {
+        boolean onCards = menu.getActiveTab() == Tab.CARDS;
+        cardsTabBtn.active = !onCards;
+        linksTabBtn.active = onCards;
+
+        RunState state = menu.getRunState();
+        startButton.visible = onCards;
+        pauseButton.visible = onCards;
+        stopButton.visible = onCards;
+        startButton.active = state != RunState.RUNNING;
+        pauseButton.active = state == RunState.RUNNING;
+        stopButton.active = state != RunState.STOPPED;
+
+        for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
+            int count = menu.getPairCount(ch);
+            removePairButtons[ch].visible = !onCards;
+            addPairButtons[ch].visible = !onCards;
+            removePairButtons[ch].active = count > 1;
+            addPairButtons[ch].active = count < OnboardNavControllerBlockEntity.MAX_PAIRS_PER_CHANNEL;
+        }
     }
 
     @Override
-    protected void renderLabels(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, GOLD_TEXT, false);
-        guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, GOLD_TEXT, false);
-
-        if (this.menu.getActiveTab() == NavControllerMenu.Tab.CARDS) {
-            guiGraphics.drawString(this.font, "Disk", 25, 57, GOLD_TEXT, false);
-            guiGraphics.drawString(this.font, "Plan", 61, 57, GOLD_TEXT, false);
-        } else {
-            for (int row = 0; row < OnboardNavControllerBlockEntity.CHANNEL_COUNT; row++) {
-                int labelY = NavControllerMenu.GHOST_GRID_Y + row * NavControllerMenu.GHOST_ROW_STEP + 4;
-                guiGraphics.drawString(this.font, OnboardNavControllerBlockEntity.CHANNEL_LABELS[row], 12, labelY, GOLD_TEXT, false);
-            }
-        }
+    protected void containerTick() {
+        super.containerTick();
+        updateWidgetStates();
     }
 
     @Override
-    protected void renderBg(@NotNull GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        int x = this.leftPos;
-        int y = this.topPos;
+    protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
+        // Outer shell
+        g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, COL_BG);
+        g.renderOutline(leftPos, topPos, imageWidth, imageHeight, COL_BORDER);
+        // Gold top accent rule
+        g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + 2, COL_GOLD);
 
-        guiGraphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, BG_DARK_BLUE);
-        guiGraphics.renderOutline(x, y, this.imageWidth, this.imageHeight, PANEL_BORDER);
-        guiGraphics.renderOutline(x + 1, y + 1, this.imageWidth - 2, this.imageHeight - 2, GOLD_ACCENT);
+        // Content card
+        g.fill(leftPos + 6, topPos + 25, leftPos + imageWidth - 6, topPos + 137, COL_PANEL);
+        g.renderOutline(leftPos + 6, topPos + 25, imageWidth - 12, 112, COL_BORDER);
 
-        for (Slot slot : this.menu.slots) {
+        // Draw active slot frames
+        for (Slot slot : menu.slots) {
             if (!slot.isActive()) continue;
-            int sx = x + slot.x - 1;
-            int sy = y + slot.y - 1;
-            if (slot instanceof NavControllerMenu.GhostLinkSlot) {
-                guiGraphics.fill(sx, sy, sx + 18, sy + 18, GHOST_BG);
-                guiGraphics.renderOutline(sx, sy, 18, 18, GHOST_BORDER);
-            } else {
-                guiGraphics.fill(sx, sy, sx + 18, sy + 18, SLOT_BG);
-                guiGraphics.renderOutline(sx, sy, 18, 18, SLOT_BORDER);
-            }
+            int sx = leftPos + slot.x - 1;
+            int sy = topPos + slot.y - 1;
+            g.fill(sx, sy, sx + 18, sy + 18, COL_SLOT_BG);
+            g.renderOutline(sx, sy, 18, 18, slot instanceof GhostLinkSlot ? 0xFF6B5B33 : COL_BORDER);
         }
 
-        if (this.menu.getActiveTab() == NavControllerMenu.Tab.CARDS) {
-            guiGraphics.renderOutline(x + 24, y + 33, 20, 20, 0xFF55D68A); // Storage Disk
-            guiGraphics.renderOutline(x + 60, y + 33, 20, 20, 0xFF4AA3FF); // Route Plan
+        // Pair dividers on Links tab
+        if (menu.getActiveTab() == Tab.LINKS) {
+            for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
+                int count = menu.getPairCount(ch);
+                int rowY = topPos + NavControllerMenu.LINKS_START_Y + ch * NavControllerMenu.LINKS_ROW_HEIGHT;
+                for (int pair = 1; pair < count; pair++) {
+                    int divX = leftPos + NavControllerMenu.LINKS_START_X + pair * NavControllerMenu.LINKS_PAIR_STRIDE - 3;
+                    g.fill(divX, rowY + 2, divX + 1, rowY + 14, COL_BORDER);
+                }
+            }
         }
     }
 
     @Override
-    public void render(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    protected void renderLabels(@NotNull GuiGraphics g, int mouseX, int mouseY) {
+        g.drawString(font, title, 128, 10, COL_GOLD, false);
+        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, COL_MUTED, false);
+
+        if (menu.getActiveTab() == Tab.CARDS) {
+            g.drawString(font, "Storage Disk", NavControllerMenu.CARDS_DISK_X - 20, NavControllerMenu.CARDS_SLOT_Y - 12, COL_TEXT, false);
+            g.drawString(font, "Route Plan", NavControllerMenu.CARDS_PLAN_X - 18, NavControllerMenu.CARDS_SLOT_Y - 12, COL_TEXT, false);
+
+            RunState state = menu.getRunState();
+            String statusText = switch (state) {
+                case STOPPED -> "Stopped";
+                case RUNNING -> "Running (Step " + (menu.getCurrentStepIndex() + 1) + ")";
+                case PAUSED -> "Paused (Step " + (menu.getCurrentStepIndex() + 1) + ")";
+            };
+            int statusColor = switch (state) {
+                case STOPPED -> COL_MUTED;
+                case RUNNING -> 0xFF7ED957;
+                case PAUSED -> COL_GOLD;
+            };
+            int textW = font.width("Status: " + statusText);
+            g.drawString(font, "Status: " + statusText, (imageWidth - textW) / 2, 86, statusColor, false);
+        } else {
+            OnboardNavControllerBlockEntity be = menu.getBlockEntity();
+            for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
+                String label = be != null
+                        ? be.getChannelLabel(ch)
+                        : OnboardNavControllerBlockEntity.CHANNEL_LABELS[ch];
+                int y = NavControllerMenu.LINKS_START_Y + ch * NavControllerMenu.LINKS_ROW_HEIGHT + 4;
+                g.drawString(font, label, 10, y, COL_TEXT, false);
+            }
+        }
+    }
+
+    @Override
+    public void render(@NotNull GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        renderBackground(g, mouseX, mouseY, partialTick);
+        super.render(g, mouseX, mouseY, partialTick);
+        renderTooltip(g, mouseX, mouseY);
     }
 }

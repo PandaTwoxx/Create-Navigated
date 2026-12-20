@@ -1,12 +1,11 @@
 package com.panda.createnavigated.block;
 
 import com.panda.createnavigated.ModBlockEntities;
-import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -16,6 +15,8 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -26,8 +27,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class OnboardNavControllerBlock extends Block implements IWrenchable, EntityBlock {
+public class OnboardNavControllerBlock extends Block implements EntityBlock {
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 11, 15);
 
     public OnboardNavControllerBlock(Properties properties) {
         super(properties);
@@ -54,8 +56,6 @@ public class OnboardNavControllerBlock extends Block implements IWrenchable, Ent
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
-    private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 11, 15);
-
     @Override
     protected @NotNull VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
         return SHAPE;
@@ -68,19 +68,35 @@ public class OnboardNavControllerBlock extends Block implements IWrenchable, Ent
 
     @Override
     public @Nullable BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
-        return ModBlockEntities.ONBOARD_NAV_CONTROLLER.create(pos, state);
+        return new OnboardNavControllerBlockEntity(ModBlockEntities.ONBOARD_NAV_CONTROLLER.get(), pos, state);
     }
 
     @Override
-    protected @NotNull InteractionResult useWithoutItem(@NotNull BlockState state, Level level, @NotNull BlockPos pos, @NotNull Player player, @NotNull BlockHitResult hitResult) {
-        if (level.isClientSide) {
-            return InteractionResult.SUCCESS;
+    public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(@NotNull Level level, @NotNull BlockState state, @NotNull BlockEntityType<T> type) {
+        if (level.isClientSide || type != ModBlockEntities.ONBOARD_NAV_CONTROLLER.get()) {
+            return null;
         }
-        BlockEntity be = level.getBlockEntity(pos);
-        if (be instanceof MenuProvider provider && player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.openMenu(provider, pos);
-            return InteractionResult.CONSUME;
+        return (lvl, pos, st, be) -> {
+            if (be instanceof OnboardNavControllerBlockEntity controller) {
+                OnboardNavControllerBlockEntity.serverTick(lvl, pos, st, controller);
+            }
+        };
+    }
+
+    @Override
+    protected @NotNull InteractionResult useWithoutItem(
+            @NotNull BlockState state,
+            @NotNull Level level,
+            @NotNull BlockPos pos,
+            @NotNull Player player,
+            @NotNull BlockHitResult hitResult
+    ) {
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof OnboardNavControllerBlockEntity controller) {
+                serverPlayer.openMenu(controller, buf -> buf.writeBlockPos(pos));
+            }
         }
-        return InteractionResult.PASS;
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

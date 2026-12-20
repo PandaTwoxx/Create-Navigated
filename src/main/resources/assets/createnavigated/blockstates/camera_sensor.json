@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "createnavigated:block/camera_sensor"
+    },
+    "facing=south": {
+      "model": "createnavigated:block/camera_sensor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createnavigated:block/camera_sensor",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "createnavigated:block/camera_sensor",
+      "y": 90
+    }
+  }
+}

@@ -2,6 +2,7 @@ package com.panda.createnavigated.menu;
 
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
 import com.panda.createnavigated.network.SaveRoutePlanPayload;
+import com.panda.createnavigated.route.ControlMode;
 import com.panda.createnavigated.route.RouteConfig;
 import com.panda.createnavigated.route.RouteInstruction;
 import com.panda.createnavigated.route.RouteInstruction.InstructionType;
@@ -50,6 +51,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
 
     // Editable RouteConfig state
     private RouteMode mode;
+    private ControlMode controlMode;
     private final String[] redstoneLevelTexts = new String[RouteConfig.CHANNEL_COUNT];
     private final List<ResourceLocation> roadBlocks = new ArrayList<>();
     private String cruisingAltText;
@@ -97,6 +99,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         RoutePlanData initial = menu.getInitialData();
         RouteConfig cfg = initial.config();
         this.mode = cfg.mode();
+        this.controlMode = cfg.controlMode();
         for (int i = 0; i < RouteConfig.CHANNEL_COUNT; i++) {
             this.redstoneLevelTexts[i] = String.valueOf(cfg.getMaxRedstoneLevel(i));
         }
@@ -277,7 +280,13 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         ballisticBtn.active = (mode == RouteMode.MODE_3D);
         addRenderableWidget(ballisticBtn);
 
-        // Cruising Y (3D only)
+        // Control mode toggle (Standard 6-ch vs Plane 4-ch) + Cruising Y (3D only)
+        addRenderableWidget(Button.builder(controlMode.displayName(), b -> {
+            snapshotInputs();
+            controlMode = controlMode.toggle();
+            rebuildWidgets();
+        }).bounds(x + 10, y + 45, 140, 17).build());
+
         cruisingAltBox = createBox(x + 224, y + 46, 74, 15, 6, cruisingAltText, "Y");
         cruisingAltBox.setEditable(mode == RouteMode.MODE_3D);
 
@@ -421,6 +430,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
 
         RouteConfig config = new RouteConfig(
                 mode,
+                controlMode,
                 maxLevels,
                 List.copyOf(roadBlocks),
                 parseIntOr(cruisingAltText, 100),
@@ -514,7 +524,8 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                 int row = i % 3;
                 int lx = col == 0 ? 10 : 158;
                 int ly = 102 + row * 19;
-                guiGraphics.drawString(this.font, OnboardNavControllerBlockEntity.CHANNEL_LABELS[i], lx, ly, MUTED_TEXT, false);
+                String[] labels = (controlMode == ControlMode.PLANE) ? OnboardNavControllerBlockEntity.PLANE_CHANNEL_LABELS : OnboardNavControllerBlockEntity.CHANNEL_LABELS;
+                guiGraphics.drawString(this.font, labels[i], lx, ly, MUTED_TEXT, false);
             }
 
             guiGraphics.drawString(this.font,

@@ -36,25 +36,12 @@ import org.jetbrains.annotations.Nullable;
 public class ContraptionLinkBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
-    private static final VoxelShape SHAPE_NORTH = Block.box(0, 0, 12, 16, 16, 16);
-    private static final VoxelShape SHAPE_SOUTH = Block.box(0, 0, 0, 16, 16, 4);
-    private static final VoxelShape SHAPE_WEST  = Block.box(12, 0, 0, 16, 16, 16);
-    private static final VoxelShape SHAPE_EAST  = Block.box(0, 0, 0, 4, 16, 16);
-    private static final VoxelShape SHAPE_UP    = Block.box(0, 0, 0, 16, 4, 16);
-    private static final VoxelShape SHAPE_DOWN  = Block.box(0, 12, 0, 16, 16, 16);
-
-    @Override
-    protected @NotNull VoxelShape getShape(BlockState state, @NotNull BlockGetter level,
-                                           @NotNull BlockPos pos, @NotNull CollisionContext context) {
-        return switch (state.getValue(FACING)) {
-            case NORTH -> SHAPE_NORTH;
-            case SOUTH -> SHAPE_SOUTH;
-            case WEST  -> SHAPE_WEST;
-            case EAST  -> SHAPE_EAST;
-            case UP    -> SHAPE_UP;
-            case DOWN  -> SHAPE_DOWN;
-        };
-    }
+    private static final VoxelShape SHAPE_UP = Block.box(3, 0, 3, 13, 8, 13);
+    private static final VoxelShape SHAPE_DOWN = Block.box(3, 8, 3, 13, 16, 13);
+    private static final VoxelShape SHAPE_NORTH = Block.box(3, 3, 8, 13, 13, 16);
+    private static final VoxelShape SHAPE_SOUTH = Block.box(3, 3, 0, 13, 13, 8);
+    private static final VoxelShape SHAPE_WEST = Block.box(8, 3, 3, 16, 13, 13);
+    private static final VoxelShape SHAPE_EAST = Block.box(0, 3, 3, 8, 13, 13);
 
     public ContraptionLinkBlock(Properties properties) {
         super(properties);
@@ -83,6 +70,18 @@ public class ContraptionLinkBlock extends Block implements EntityBlock {
     @Override
     protected @NotNull BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override
+    protected @NotNull VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
+        return switch (state.getValue(FACING)) {
+            case UP -> SHAPE_UP;
+            case DOWN -> SHAPE_DOWN;
+            case NORTH -> SHAPE_NORTH;
+            case SOUTH -> SHAPE_SOUTH;
+            case WEST -> SHAPE_WEST;
+            case EAST -> SHAPE_EAST;
+        };
     }
 
     @Override

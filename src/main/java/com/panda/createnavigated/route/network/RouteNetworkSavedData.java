@@ -1,9 +1,12 @@
 package com.panda.createnavigated.route.network;
 
+import com.panda.createnavigated.storage.StorageDiskData.MapEntry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.NotNull;
@@ -21,14 +24,12 @@ import java.util.UUID;
 
 /**
  * World-level SavedData (stored on the Overworld) tracking all Route Networks,
- * their human-readable names, and their bound nodes (Issue #3).
- *
- * Future Issue #5 (Storage Disk): attach shared map storage (up to 1000 blocks,
- * deduplicated per network) onto NetworkRecord below.
+ * their bound nodes (Issue #3), and shared deduplicated sensor map data (Issue #5).
  */
 public class RouteNetworkSavedData extends SavedData {
 
     private static final String DATA_NAME = "createnavigated_route_networks";
+    public static final int MAX_SHARED_MAP_BLOCKS = 4000;
 
     public static final Factory<RouteNetworkSavedData> FACTORY = new Factory<>(
             RouteNetworkSavedData::new,
@@ -42,8 +43,7 @@ public class RouteNetworkSavedData extends SavedData {
         private final UUID id;
         private String name;
         private final Set<NetworkNode> nodes = new LinkedHashSet<>();
-
-        // Placeholder for Issue #5 (Storage Disk): shared obstacle/road-path map data per network.
+        private final Map<BlockPos, MapEntry> sharedMap = new LinkedHashMap<>();
 
         public NetworkRecord(UUID id, String name) {
             this.id = id;
@@ -78,6 +78,31 @@ public class RouteNetworkSavedData extends SavedData {
             return nodes.stream().filter(n -> n.nodeType() == type).toList();
         }
 
+        public boolean hasBlock(BlockPos pos) {
+            return sharedMap.containsKey(pos);
+        }
+
+        public boolean recordBlock(BlockPos pos, ResourceLocation blockId, boolean solid) {
+            BlockPos immutable = pos.immutable();
+            if (sharedMap.containsKey(immutable) || sharedMap.size() >= MAX_SHARED_MAP_BLOCKS) {
+                return false;
+            }
+            sharedMap.put(immutable, new MapEntry(immutable, blockId, solid));
+            return true;
+        }
+
+        public @Nullable MapEntry getMapEntry(BlockPos pos) {
+            return sharedMap.get(pos);
+        }
+
+        public Map<BlockPos, MapEntry> getSharedMap() {
+            return Collections.unmodifiableMap(sharedMap);
+        }
+
+        public int getSharedMapSize() {
+            return sharedMap.size();
+        }
+
         public NetworkSummary toSummary() {
             return new NetworkSummary(id, name, nodes.size());
         }
@@ -99,6 +124,16 @@ public class RouteNetworkSavedData extends SavedData {
                 nodeList.add(node.save());
             }
             tag.put("Nodes", nodeList);
+
+            ListTag mapList = new ListTag();
+            for (MapEntry entry : sharedMap.values()) {
+                CompoundTag e = new CompoundTag();
+                e.putLong("Pos", entry.pos().asLong());
+                e.putString("Block", entry.blockId().toString());
+                e.putBoolean("Solid", entry.solid());
+                mapList.add(e);
+            }
+            tag.put("SharedMap", mapList);
             return tag;
         }
 
@@ -108,6 +143,16 @@ public class RouteNetworkSavedData extends SavedData {
             ListTag nodeList = tag.getList("Nodes", Tag.TAG_COMPOUND);
             for (Tag raw : nodeList) {
                 rec.nodes.add(NetworkNode.load((CompoundTag) raw));
+            }
+            ListTag mapList = tag.getList("SharedMap", Tag.TAG_COMPOUND);
+            for (Tag raw : mapList) {
+                if (rec.sharedMap.size() >= MAX_SHARED_MAP_BLOCKS) break;
+                CompoundTag e = (CompoundTag) raw;
+                ResourceLocation blockId = ResourceLocation.tryParse(e.getString("Block"));
+                if (blockId != null) {
+                    BlockPos pos = BlockPos.of(e.getLong("Pos"));
+                    rec.sharedMap.put(pos, new MapEntry(pos, blockId, e.getBoolean("Solid")));
+                }
             }
             return rec;
         }
@@ -179,6 +224,29 @@ public class RouteNetworkSavedData extends SavedData {
             networks.remove(id);
         }
         setDirty();
+    }
+
+    public boolean recordNetworkBlock(@Nullable UUID networkId, BlockPos pos, ResourceLocation blockId, boolean solid) {
+        if (networkId == null) return false;
+        NetworkRecord rec = networks.get(networkId);
+        if (rec == null) return false;
+        if (rec.recordBlock(pos, blockId, solid)) {
+            setDirty();
+            return true;
+        }
+        return false;
+    }
+
+    public boolean hasBlockOnNetwork(@Nullable UUID networkId, BlockPos pos) {
+        if (networkId == null) return false;
+        NetworkRecord rec = networks.get(networkId);
+        return rec != null && rec.hasBlock(pos);
+    }
+
+    public @Nullable MapEntry getNetworkMapEntry(@Nullable UUID networkId, BlockPos pos) {
+        if (networkId == null) return null;
+        NetworkRecord rec = networks.get(networkId);
+        return rec != null ? rec.getMapEntry(pos) : null;
     }
 
     public Collection<NetworkRecord> listNetworks() {

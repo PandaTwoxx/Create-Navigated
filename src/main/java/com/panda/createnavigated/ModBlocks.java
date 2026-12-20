@@ -1,8 +1,10 @@
 package com.panda.createnavigated;
 
+import com.panda.createnavigated.block.CameraSensorBlock;
 import com.panda.createnavigated.block.ContraptionLinkBlock;
-import com.panda.createnavigated.item.ContraptionLinkItem;
 import com.panda.createnavigated.block.OnboardNavControllerBlock;
+import com.panda.createnavigated.item.CameraSensorItem;
+import com.panda.createnavigated.item.ContraptionLinkItem;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.world.level.block.Blocks;
 
@@ -25,7 +27,14 @@ public class ModBlocks {
             .build()
             .register();
 
-    public static void register() {
-        // Triggers static field registration when called from CreateNavigated
-    }
+    public static final BlockEntry<CameraSensorBlock> CAMERA_SENSOR = CreateNavigated.REGISTRATE
+            .block("camera_sensor", CameraSensorBlock::new)
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.strength(2.5f, 6.0f).requiresCorrectToolForDrops())
+            .blockstate((ctx, prov) -> {})
+            .item(CameraSensorItem::new)
+            .build()
+            .register();
+
+    public static void register() {}
 }

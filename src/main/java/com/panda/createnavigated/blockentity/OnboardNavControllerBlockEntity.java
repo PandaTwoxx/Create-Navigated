@@ -2,9 +2,20 @@ package com.panda.createnavigated.blockentity;
 
 import com.panda.createnavigated.ModItems;
 import com.panda.createnavigated.ModMenus;
+import com.panda.createnavigated.item.RoutePlanItem;
+import com.panda.createnavigated.item.StorageDiskItem;
 import com.panda.createnavigated.menu.NavControllerMenu;
+import com.panda.createnavigated.route.ControlMode;
+import com.panda.createnavigated.route.nav.NavControllerRunner;
 import com.panda.createnavigated.route.network.IRouteNetworkHost;
 import com.panda.createnavigated.route.network.RouteNetworkNodeType;
+import com.panda.createnavigated.route.network.RouteNetworkSavedData;
+import com.panda.createnavigated.storage.StorageDiskData;
+import com.panda.createnavigated.storage.StorageDiskData.MapEntry;
+import com.simibubi.create.Create;
+import com.simibubi.create.content.redstone.link.IRedstoneLinkable;
+import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
+import net.createmod.catnip.data.Couple;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -12,11 +23,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,6 +45,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 public class OnboardNavControllerBlockEntity extends BlockEntity implements MenuProvider, IRouteNetworkHost {
+    public static final int CHANNEL_COUNT = 6;
+    public static final int MAX_PAIRS_PER_CHANNEL = 4;
+    public static final int SLOTS_PER_PAIR = 2;
+    public static final int GHOST_LINK_COUNT = CHANNEL_COUNT * MAX_PAIRS_PER_CHANNEL * SLOTS_PER_PAIR;
+
     public static final String[] CHANNEL_LABELS = {
             "Forward",
             "Backward",
@@ -36,23 +59,119 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
             "Down"
     };
 
-    public static final int CHANNEL_COUNT = 6;
-    public static final int GHOST_LINK_COUNT = CHANNEL_COUNT * 2;
+    public static final String[] PLANE_CHANNEL_LABELS = {
+            "Pull Up",
+            "Pull Down",
+            "Roll Left",
+            "Roll Right",
+            "-",
+            "-"
+    };
 
+    public enum RunState {
+        STOPPED,
+        RUNNING,
+        PAUSED;
+
+        public static RunState fromOrdinal(int ordinal) {
+            RunState[] values = values();
+            return (ordinal >= 0 && ordinal < values.length) ? values[ordinal] : STOPPED;
+        }
+    }
 
     public final ItemStackHandler inventory = new ItemStackHandler(2) {
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            if (slot == 1) {
+                stopRoute();
+            }
         }
     };
 
     public final NonNullList<ItemStack> ghostLinks = NonNullList.withSize(GHOST_LINK_COUNT, ItemStack.EMPTY);
+    private final int[] pairCounts = new int[CHANNEL_COUNT];
+    private final int[] outputStrength = new int[CHANNEL_COUNT];
+    private final ChannelTransmitter[][] transmitters = new ChannelTransmitter[CHANNEL_COUNT][MAX_PAIRS_PER_CHANNEL];
+    private final NavControllerRunner runner = new NavControllerRunner();
+    private RunState runState = RunState.STOPPED;
+    private boolean registeredToNetwork = false;
     private @Nullable UUID routeNetworkId;
 
     public OnboardNavControllerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+        for (int ch = 0; ch < CHANNEL_COUNT; ch++) {
+            pairCounts[ch] = 1;
+            for (int pair = 0; pair < MAX_PAIRS_PER_CHANNEL; pair++) {
+                transmitters[ch][pair] = new ChannelTransmitter(ch, pair);
+            }
+        }
     }
+
+    public static int ghostSlotIndex(int channel, int pair, int col) {
+        return ((channel * MAX_PAIRS_PER_CHANNEL) + pair) * SLOTS_PER_PAIR + col;
+    }
+
+    public static int channelFromGhostSlot(int index) {
+        return index / (MAX_PAIRS_PER_CHANNEL * SLOTS_PER_PAIR);
+    }
+
+    public static int pairFromGhostSlot(int index) {
+        return (index / SLOTS_PER_PAIR) % MAX_PAIRS_PER_CHANNEL;
+    }
+
+    public static int colFromGhostSlot(int index) {
+        return index % SLOTS_PER_PAIR;
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, OnboardNavControllerBlockEntity be) {
+        if (level instanceof ServerLevel serverLevel && be.runState == RunState.RUNNING) {
+            be.runner.tick(serverLevel, be);
+        }
+    }
+
+    // --- Run state controls ---
+
+    public RunState getRunState() {
+        return runState;
+    }
+
+    public int getCurrentStepIndex() {
+        return runner.getInstructionIndex();
+    }
+
+    public void setRunState(RunState next) {
+        if (this.runState == next) return;
+        this.runState = next;
+        if (next != RunState.RUNNING) {
+            zeroAllOutputs();
+        }
+        syncToClients();
+    }
+
+    public void startRoute() {
+        setRunState(RunState.RUNNING);
+    }
+
+    public void pauseRoute() {
+        if (runState == RunState.RUNNING) {
+            setRunState(RunState.PAUSED);
+        }
+    }
+
+    public void stopRoute() {
+        runner.reset();
+        zeroAllOutputs();
+        setRunState(RunState.STOPPED);
+    }
+
+    private void zeroAllOutputs() {
+        for (int ch = 0; ch < CHANNEL_COUNT; ch++) {
+            updateChannelPower(ch, 0);
+        }
+    }
+
+    // --- Route Network host ---
 
     @Override
     public RouteNetworkNodeType getRouteNetworkNodeType() {
@@ -69,14 +188,221 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         return routeNetworkId;
     }
 
+    public ControlMode getActiveControlMode() {
+        ItemStack plan = inventory.getStackInSlot(1);
+        if (plan.getItem() instanceof RoutePlanItem) {
+            return RoutePlanItem.getData(plan).config().controlMode();
+        }
+        return ControlMode.STANDARD;
+    }
+
+    public String getChannelLabel(int channel) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return "-";
+        return getActiveControlMode() == ControlMode.PLANE
+                ? PLANE_CHANNEL_LABELS[channel]
+                : CHANNEL_LABELS[channel];
+    }
+
+    // --- Storage Disk / shared map ---
+
     public boolean isValidDisk(ItemStack stack) {
         return stack.is(ModItems.STORAGE_DISK.get());
     }
 
+    public boolean isStorageDiskFull() {
+        ItemStack disk = inventory.getStackInSlot(0);
+        if (!(disk.getItem() instanceof StorageDiskItem)) {
+            return true;
+        }
+        return StorageDiskItem.getData(disk).isFull();
+    }
+
+    /**
+     * Records a scanned block into the shared Route Network map and (if not already stored
+     * on the network) into the controller's installed Storage Disk up to 1,000 entries.
+     */
+    public boolean recordSeenBlock(ServerLevel serverLevel, BlockPos pos, ResourceLocation blockId, boolean solid) {
+        if (routeNetworkId != null) {
+            RouteNetworkSavedData netData = RouteNetworkSavedData.get(serverLevel);
+            if (netData.hasBlockOnNetwork(routeNetworkId, pos)) {
+                return false;
+            }
+            netData.recordNetworkBlock(routeNetworkId, pos, blockId, solid);
+        }
+
+        ItemStack disk = inventory.getStackInSlot(0);
+        if (!(disk.getItem() instanceof StorageDiskItem)) {
+            return false;
+        }
+        StorageDiskData current = StorageDiskItem.getData(disk);
+        StorageDiskData updated = current.withEntry(pos, blockId, solid);
+        if (updated != current) {
+            StorageDiskItem.setData(disk, updated);
+            setChanged();
+            return true;
+        }
+        return false;
+    }
+
+    public @Nullable MapEntry lookupKnownMapEntry(ServerLevel serverLevel, BlockPos pos) {
+        ItemStack disk = inventory.getStackInSlot(0);
+        if (disk.getItem() instanceof StorageDiskItem) {
+            MapEntry local = StorageDiskItem.getData(disk).getEntry(pos);
+            if (local != null) {
+                return local;
+            }
+        }
+        if (routeNetworkId != null) {
+            return RouteNetworkSavedData.get(serverLevel).getNetworkMapEntry(routeNetworkId, pos);
+        }
+        return null;
+    }
+
+    // --- Multi-pair Redstone Link channels ---
+
+    public int getPairCount(int channel) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return 1;
+        return pairCounts[channel];
+    }
+
+    public boolean addPair(int channel) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return false;
+        if (pairCounts[channel] >= MAX_PAIRS_PER_CHANNEL) return false;
+        pairCounts[channel]++;
+        syncToClients();
+        return true;
+    }
+
+    public boolean removePair(int channel) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return false;
+        if (pairCounts[channel] <= 1) return false;
+
+        int removedPair = pairCounts[channel] - 1;
+        boolean serverSide = level != null && !level.isClientSide && registeredToNetwork;
+        if (serverSide) {
+            Create.REDSTONE_LINK_NETWORK_HANDLER.removeFromNetwork(level, transmitters[channel][removedPair]);
+        }
+        ghostLinks.set(ghostSlotIndex(channel, removedPair, 0), ItemStack.EMPTY);
+        ghostLinks.set(ghostSlotIndex(channel, removedPair, 1), ItemStack.EMPTY);
+        pairCounts[channel]--;
+        syncToClients();
+        return true;
+    }
+
+    public Couple<Frequency> getChannelKey(int channel, int pair) {
+        int base = ghostSlotIndex(channel, pair, 0);
+        return Couple.create(
+                Frequency.of(ghostLinks.get(base)),
+                Frequency.of(ghostLinks.get(base + 1))
+        );
+    }
+
+    public boolean isChannelPairConfigured(int channel, int pair) {
+        if (channel < 0 || channel >= CHANNEL_COUNT || pair < 0 || pair >= pairCounts[channel]) {
+            return false;
+        }
+        int base = ghostSlotIndex(channel, pair, 0);
+        return !ghostLinks.get(base).isEmpty() || !ghostLinks.get(base + 1).isEmpty();
+    }
+
+    public boolean isChannelConfigured(int channel) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return false;
+        for (int pair = 0; pair < pairCounts[channel]; pair++) {
+            if (isChannelPairConfigured(channel, pair)) return true;
+        }
+        return false;
+    }
+
+    public int getChannelPower(int channel) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return 0;
+        return outputStrength[channel];
+    }
+
     public void setGhostLink(int index, ItemStack stack) {
-        if (index < 0 || index >= ghostLinks.size()) return;
+        if (index < 0 || index >= GHOST_LINK_COUNT) return;
+        int channel = channelFromGhostSlot(index);
+        int pair = pairFromGhostSlot(index);
+
+        boolean serverSide = level != null && !level.isClientSide && registeredToNetwork;
+        if (serverSide) {
+            Create.REDSTONE_LINK_NETWORK_HANDLER.removeFromNetwork(level, transmitters[channel][pair]);
+        }
+
         ghostLinks.set(index, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+
+        if (serverSide && isChannelPairConfigured(channel, pair)) {
+            Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, transmitters[channel][pair]);
+        }
+
+        syncToClients();
+    }
+
+    public void setGhostLink(int channel, int pair, int col, ItemStack stack) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return;
+        if (pair < 0 || pair >= MAX_PAIRS_PER_CHANNEL) return;
+        if (col < 0 || col >= SLOTS_PER_PAIR) return;
+        setGhostLink(ghostSlotIndex(channel, pair, col), stack);
+    }
+
+    public void updateChannelPower(int channel, int strength) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return;
+        int clamped = Math.max(0, Math.min(15, strength));
+        if (outputStrength[channel] == clamped) return;
+
+        outputStrength[channel] = clamped;
+        if (level != null && !level.isClientSide && registeredToNetwork) {
+            for (int pair = 0; pair < pairCounts[channel]; pair++) {
+                if (isChannelPairConfigured(channel, pair)) {
+                    Create.REDSTONE_LINK_NETWORK_HANDLER.updateNetworkOf(level, transmitters[channel][pair]);
+                }
+            }
+        }
+    }
+
+    private void syncToClients() {
         setChanged();
+        if (level != null && !level.isClientSide) {
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide && !registeredToNetwork) {
+            registeredToNetwork = true;
+            for (int ch = 0; ch < CHANNEL_COUNT; ch++) {
+                for (int pair = 0; pair < pairCounts[ch]; pair++) {
+                    if (isChannelPairConfigured(ch, pair)) {
+                        Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, transmitters[ch][pair]);
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        unregisterAllTransmitters();
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        unregisterAllTransmitters();
+        super.onChunkUnloaded();
+    }
+
+    private void unregisterAllTransmitters() {
+        if (level != null && !level.isClientSide && registeredToNetwork) {
+            for (int ch = 0; ch < CHANNEL_COUNT; ch++) {
+                for (int pair = 0; pair < MAX_PAIRS_PER_CHANNEL; pair++) {
+                    Create.REDSTONE_LINK_NETWORK_HANDLER.removeFromNetwork(level, transmitters[ch][pair]);
+                }
+            }
+        }
+        registeredToNetwork = false;
     }
 
     @Override
@@ -96,6 +422,8 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         if (routeNetworkId != null) {
             tag.putUUID("RouteNetworkId", routeNetworkId);
         }
+        tag.putInt("RunState", runState.ordinal());
+        tag.putIntArray("PairCounts", pairCounts.clone());
 
         ListTag ghosts = new ListTag();
         for (int i = 0; i < ghostLinks.size(); i++) {
@@ -103,11 +431,11 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
             if (!stack.isEmpty()) {
                 CompoundTag entry = new CompoundTag();
                 entry.putInt("Slot", i);
-                entry.put("Item", stack.save(registries));
+                entry.put("Item", stack.saveOptional(registries));
                 ghosts.add(entry);
             }
         }
-        tag.put("GhostLinks", ghosts);
+        tag.put("GhostLinksV2", ghosts);
     }
 
     @Override
@@ -117,13 +445,25 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
             inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
         }
         routeNetworkId = tag.hasUUID("RouteNetworkId") ? tag.getUUID("RouteNetworkId") : null;
+        runState = tag.contains("RunState", Tag.TAG_INT)
+                ? RunState.fromOrdinal(tag.getInt("RunState"))
+                : RunState.STOPPED;
 
-        ghostLinks.clear();
-        for (int i = 0; i < GHOST_LINK_COUNT; i++) {
-            ghostLinks.add(ItemStack.EMPTY);
+        for (int ch = 0; ch < CHANNEL_COUNT; ch++) {
+            pairCounts[ch] = 1;
         }
-        if (tag.contains("GhostLinks", Tag.TAG_LIST)) {
-            ListTag ghosts = tag.getList("GhostLinks", Tag.TAG_COMPOUND);
+        if (tag.contains("PairCounts", Tag.TAG_INT_ARRAY)) {
+            int[] saved = tag.getIntArray("PairCounts");
+            for (int ch = 0; ch < Math.min(CHANNEL_COUNT, saved.length); ch++) {
+                pairCounts[ch] = Math.max(1, Math.min(MAX_PAIRS_PER_CHANNEL, saved[ch]));
+            }
+        }
+
+        for (int i = 0; i < GHOST_LINK_COUNT; i++) {
+            ghostLinks.set(i, ItemStack.EMPTY);
+        }
+        if (tag.contains("GhostLinksV2", Tag.TAG_LIST)) {
+            ListTag ghosts = tag.getList("GhostLinksV2", Tag.TAG_COMPOUND);
             for (Tag raw : ghosts) {
                 CompoundTag entry = (CompoundTag) raw;
                 int slot = entry.getInt("Slot");
@@ -132,6 +472,67 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
                     ghostLinks.set(slot, parsed.isEmpty() ? ItemStack.EMPTY : parsed.copyWithCount(1));
                 }
             }
+        } else if (tag.contains("GhostLinks", Tag.TAG_LIST)) {
+            // Backwards compatibility: migrate legacy flat 2x6 GhostLinks into pair 0 of each channel
+            ListTag legacy = tag.getList("GhostLinks", Tag.TAG_COMPOUND);
+            for (Tag raw : legacy) {
+                CompoundTag entry = (CompoundTag) raw;
+                int oldSlot = entry.getInt("Slot");
+                if (oldSlot >= 0 && oldSlot < CHANNEL_COUNT * SLOTS_PER_PAIR && entry.contains("Item", Tag.TAG_COMPOUND)) {
+                    int channel = oldSlot / SLOTS_PER_PAIR;
+                    int col = oldSlot % SLOTS_PER_PAIR;
+                    ItemStack parsed = ItemStack.parseOptional(registries, entry.getCompound("Item"));
+                    ghostLinks.set(ghostSlotIndex(channel, 0, col), parsed.isEmpty() ? ItemStack.EMPTY : parsed.copyWithCount(1));
+                }
+            }
+        }
+    }
+
+    @Override
+    public @NotNull CompoundTag getUpdateTag(HolderLookup.@NotNull Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+
+    @Override
+    public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    private class ChannelTransmitter implements IRedstoneLinkable {
+        private final int channel;
+        private final int pair;
+
+        ChannelTransmitter(int channel, int pair) {
+            this.channel = channel;
+            this.pair = pair;
+        }
+
+        @Override
+        public int getTransmittedStrength() {
+            return outputStrength[channel];
+        }
+
+        @Override
+        public void setReceivedStrength(int power) {}
+
+        @Override
+        public boolean isListening() {
+            return false;
+        }
+
+        @Override
+        public boolean isAlive() {
+            return !isRemoved() && level != null;
+        }
+
+        @Override
+        public Couple<Frequency> getNetworkKey() {
+            return getChannelKey(channel, pair);
+        }
+
+        @Override
+        public BlockPos getLocation() {
+            return getBlockPos();
         }
     }
 }

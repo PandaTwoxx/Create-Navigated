@@ -28,7 +28,6 @@ public class CreateNavigated {
     public static final String MODID = "createnavigated";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    // 1. CreateRegistrate handles blocks, items, BlockEntities, and Create kinetic tooltips
     public static final CreateRegistrate REGISTRATE = CreateRegistrate.create(MODID)
             .defaultCreativeTab((ResourceKey<CreativeModeTab>) null)
             .setTooltipModifierFactory(item ->
@@ -36,7 +35,6 @@ public class CreateNavigated {
                             .andThen(TooltipModifier.mapNull(KineticStats.create(item)))
             );
 
-    // 2. Creative Mode Tab register
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
@@ -53,10 +51,12 @@ public class CreateNavigated {
     public CreateNavigated(IEventBus modEventBus, ModContainer modContainer) {
         REGISTRATE.registerEventListeners(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+        ModDataComponents.register(modEventBus);
 
         REGISTRATE.setCreativeTab(MAIN_TAB);
 
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(ModNetwork::register);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
@@ -64,8 +64,6 @@ public class CreateNavigated {
         ModItems.register();
         ModMenus.register();
         ModBlockEntities.register();
-        modEventBus.addListener(this::commonSetup);
-        modEventBus.addListener(ModNetwork::register);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

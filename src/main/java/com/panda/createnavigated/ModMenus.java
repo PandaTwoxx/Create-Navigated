@@ -2,6 +2,8 @@ package com.panda.createnavigated;
 
 import com.panda.createnavigated.menu.NavControllerMenu;
 import com.panda.createnavigated.menu.NavControllerScreen;
+import com.panda.createnavigated.menu.RoutePlanMenu;
+import com.panda.createnavigated.menu.RoutePlanScreen;
 import com.tterrag.registrate.util.entry.MenuEntry;
 
 public class ModMenus {
@@ -9,7 +11,9 @@ public class ModMenus {
             .menu("nav_controller", NavControllerMenu::new, () -> NavControllerScreen::new)
             .register();
 
-    public static void register(){
+    public static final MenuEntry<RoutePlanMenu> ROUTE_PLAN = CreateNavigated.REGISTRATE
+            .menu("route_plan", RoutePlanMenu::new, () -> RoutePlanScreen::new)
+            .register();
 
-    }
+    public static void register() {}
 }

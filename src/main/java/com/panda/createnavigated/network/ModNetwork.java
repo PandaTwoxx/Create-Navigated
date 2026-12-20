@@ -5,11 +5,16 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class ModNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         registrar.playToServer(
                 SetGhostLinkPayload.TYPE,
                 SetGhostLinkPayload.STREAM_CODEC,
                 SetGhostLinkPayload::handle
+        );
+        registrar.playToServer(
+                SaveRoutePlanPayload.TYPE,
+                SaveRoutePlanPayload.STREAM_CODEC,
+                SaveRoutePlanPayload::handle
         );
     }
 }

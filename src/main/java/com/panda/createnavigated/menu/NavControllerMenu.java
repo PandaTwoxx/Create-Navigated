@@ -233,4 +233,18 @@ public class NavControllerMenu extends AbstractContainerMenu {
             return 1;
         }
     }
+
+    @Override
+    public boolean clickMenuButton(@NotNull Player player, int id) {
+        if (id == Tab.CARDS.ordinal()) {
+            setActiveTab(Tab.CARDS);
+            return true;
+        }
+        if (id == Tab.LINKS.ordinal()) {
+            setActiveTab(Tab.LINKS);
+            return true;
+        }
+        return false;
+    }
+
 }

@@ -39,13 +39,22 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
         super.init();
 
         addRenderableWidget(Button.builder(Component.literal("Cards"), btn ->
-                this.menu.setActiveTab(NavControllerMenu.Tab.CARDS)
+                switchTab(NavControllerMenu.Tab.CARDS)
         ).bounds(this.leftPos + 6, this.topPos - 18, 56, 16).build());
 
         addRenderableWidget(Button.builder(Component.literal("Links"), btn ->
-                this.menu.setActiveTab(NavControllerMenu.Tab.LINKS)
+                switchTab(NavControllerMenu.Tab.LINKS)
         ).bounds(this.leftPos + 66, this.topPos - 18, 56, 16).build());
+
     }
+
+    private void switchTab(NavControllerMenu.Tab tab) {
+        this.menu.setActiveTab(tab);
+        if (this.minecraft != null && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, tab.ordinal());
+        }
+    }
+
 
     public List<GhostSlotTarget> getGhostSlots() {
         List<GhostSlotTarget> targets = new ArrayList<>();

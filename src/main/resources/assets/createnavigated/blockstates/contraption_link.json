@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "createnavigated:block/contraption_link"
+    },
+    "facing=down": {
+      "model": "createnavigated:block/contraption_link",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "createnavigated:block/contraption_link",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "createnavigated:block/contraption_link",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createnavigated:block/contraption_link",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "createnavigated:block/contraption_link",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

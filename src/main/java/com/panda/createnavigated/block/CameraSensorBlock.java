@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -24,11 +25,33 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class CameraSensorBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    private static final VoxelShape SHAPE_NORTH = Block.box(0, 0, 15, 16, 16, 16);
+    private static final VoxelShape SHAPE_SOUTH = Block.box(0, 0, 0, 16, 16, 1);
+    private static final VoxelShape SHAPE_WEST  = Block.box(15, 0, 0, 16, 16, 16);
+    private static final VoxelShape SHAPE_EAST  = Block.box(0, 0, 0, 1, 16, 16);
+    private static final VoxelShape SHAPE_UP    = Block.box(0, 0, 0, 16, 1, 16);
+    private static final VoxelShape SHAPE_DOWN  = Block.box(0, 15, 0, 16, 16, 16);
+
+    @Override
+    protected @NotNull VoxelShape getShape(BlockState state, @NotNull BlockGetter level,
+                                           @NotNull BlockPos pos, @NotNull CollisionContext context) {
+        return switch (state.getValue(FACING)) {
+            case NORTH -> SHAPE_NORTH;
+            case SOUTH -> SHAPE_SOUTH;
+            case WEST  -> SHAPE_WEST;
+            case EAST  -> SHAPE_EAST;
+            case UP    -> SHAPE_UP;
+            case DOWN  -> SHAPE_DOWN;
+        };
+    }
+
 
     public CameraSensorBlock(Properties properties) {
         super(properties);

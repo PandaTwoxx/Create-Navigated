@@ -14,13 +14,9 @@
 13. Gimbal block for missiles that can link to a sable contraptions navigation controller to aim the missile to the target while docked
 14. Nuclear core that is the same as tnt with diff textures but with a huge explosion
 15. Make a menu for the onboard contraption controller such that one can set the things outlined in function 4. and to set routes
-16. The nuclear core is incredibly unstable unless contained in another form
-17. The nuclear core may explode when gone critical
-18. Add a High Efficiency Nuclear Battery that holds a ton of fe and is able to be charged by inputting fe
-19. Make the Contraption Links go on the Onboard Navigation Controller, Remote Contraption Controller, and the Route Display
-20. Make a storage disk that can store the world map the contraption has learned through its sensors
-21. Nuclear Motors use the nuclear core to optimally make rotation
-22. Nuclear Batteries are highly space efficient batteries
+16. Add a High Efficiency Nuclear Battery that holds a ton of fe and is able to be charged by inputting fe
+17. Make the Contraption Links go on the Onboard Navigation Controller, Remote Contraption Controller, and the Route Display
+18. Make a storage disk that can store the world map the contraption has learned through its sensors
 
 # Blocks
 1. Onboard Navigation Controller
@@ -39,25 +35,3 @@
 14. Storage Disk
 15. Nuclear Battery
 16. Nuclear Motor
-
-
-# Recipe Ideas
-Sensors: more advanced sensors use brass, diamonds, and precision mecha
-Camera, 
-
-
-# Code Documentation
-
-## com.panda.createnavigated
-### Config
-Contains configuration parameters that can be defined in the config/createnavigated.json file i think
-
-### Create Navigated
-Main entrypoint for the client and the server
-
-Makes the Create Registry and creative menu tab for create navigated
-Registers Menus, Items, Blocks, Block Entities, and Data Comps
-
-### Create Navigated Client
-Entrypoint for the client side
-Registers the configuration screen in neoforge based on Config.java

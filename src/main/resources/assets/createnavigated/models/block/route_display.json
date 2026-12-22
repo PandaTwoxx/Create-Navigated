@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "createnavigated:block/route_display_side",
+    "bottom": "createnavigated:block/route_display_side",
+    "front": "createnavigated:block/route_display_front",
+    "side": "createnavigated:block/route_display_side",
+    "particle": "createnavigated:block/route_display_front"
+  }
+}

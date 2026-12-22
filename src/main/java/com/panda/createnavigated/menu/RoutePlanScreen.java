@@ -214,6 +214,10 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                 valueBox = createBox(x + 74, y + 46, 52, 16, 2, draftValue, "1-15");
                 extraBox = createBox(x + 192, y + 46, 64, 16, 4, draftExtra, "ticks");
             }
+            case FOLLOW_RADAR -> {
+                valueBox = createBox(x + 74, y + 46, 52, 16, 2, draftValue, "0-64");
+                extraBox = createBox(x + 198, y + 46, 64, 16, 4, draftExtra, "0=inf");
+            }
             default -> {
                 // MAP_ROAD, RETURN_TO_DOCK, WAIT_BATTERY_FULL, UNDOCK take no inline params
             }
@@ -367,6 +371,10 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                 draftValue = "15";
                 draftExtra = "20";
             }
+            case FOLLOW_RADAR -> {
+                draftValue = "6";
+                draftExtra = "0";
+            }
             default -> {}
         }
     }
@@ -498,6 +506,10 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                     guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.param.str"), 10, 50, GOLD_TEXT, false);
                     guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.param.ticks"), 136, 50, GOLD_TEXT, false);
                 }
+                case FOLLOW_RADAR -> {
+                    guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.param.dist"), 10, 50, GOLD_TEXT, false);
+                    guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.param.timeout"), 136, 50, GOLD_TEXT, false);
+                }
                 case MAP_ROAD -> guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.inst.map_road.hint"), 10, 50, MUTED_TEXT, false);
                 case RETURN_TO_DOCK -> guiGraphics.drawString(this.font, Component.translatable("gui.createnavigated.route_plan.inst.return_to_dock.hint"), 10, 50, MUTED_TEXT, false);
                 default -> {}
@@ -581,7 +593,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                 if (idx >= instructions.size()) break;
                 RouteInstruction inst = instructions.get(idx);
                 if (mouseX >= this.leftPos + 12 && mouseX < this.leftPos + 232 && mouseY >= rowY && mouseY < rowY + 18) {
-                    if (inst.type() == InstructionType.MAP_ROAD) {
+                    if (inst.type() == InstructionType.MAP_ROAD || inst.type() == InstructionType.FOLLOW_RADAR) {
                         guiGraphics.renderTooltip(this.font, inst.detailTooltip(), mouseX, mouseY);
                         return;
                     }

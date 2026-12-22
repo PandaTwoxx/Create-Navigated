@@ -1,0 +1,57 @@
+{
+  "textures": {
+    "base": "createnavigated:block/radar_sensor",
+    "particle": "createnavigated:block/radar_sensor"
+  },
+  "elements": [
+    {
+      "name": "base",
+      "from": [2, 0, 2],
+      "to": [14, 3, 14],
+      "faces": {
+        "north": { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "east":  { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "south": { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "west":  { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "up":    { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "down":  { "uv": [0, 12, 16, 16], "texture": "#base" }
+      }
+    },
+    {
+      "name": "mast",
+      "from": [6, 3, 6],
+      "to": [10, 9, 10],
+      "faces": {
+        "north": { "uv": [0, 4, 16, 12], "texture": "#base" },
+        "east":  { "uv": [0, 4, 16, 12], "texture": "#base" },
+        "south": { "uv": [0, 4, 16, 12], "texture": "#base" },
+        "west":  { "uv": [0, 4, 16, 12], "texture": "#base" }
+      }
+    },
+    {
+      "name": "dish",
+      "from": [2, 8, 4],
+      "to": [14, 14, 7],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 8], "texture": "#base" },
+        "east":  { "uv": [0, 8, 16, 12], "texture": "#base" },
+        "south": { "uv": [0, 8, 16, 12], "texture": "#base" },
+        "west":  { "uv": [0, 8, 16, 12], "texture": "#base" },
+        "up":    { "uv": [0, 8, 16, 12], "texture": "#base" },
+        "down":  { "uv": [0, 8, 16, 12], "texture": "#base" }
+      }
+    },
+    {
+      "name": "emitter",
+      "from": [7, 10, 1],
+      "to": [9, 12, 4],
+      "faces": {
+        "north": { "uv": [6, 2, 10, 6], "texture": "#base" },
+        "east":  { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "west":  { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "up":    { "uv": [0, 12, 16, 16], "texture": "#base" },
+        "down":  { "uv": [0, 12, 16, 16], "texture": "#base" }
+      }
+    }
+  ]
+}

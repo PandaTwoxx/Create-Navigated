@@ -31,7 +31,8 @@ public record RouteInstruction(
         WAIT_TIME("wait_time"),
         WAIT_BATTERY_FULL("wait_battery_full"),
         UNDOCK("undock"),
-        PULSE_REDSTONE_LINK("pulse_redstone_link");
+        PULSE_REDSTONE_LINK("pulse_redstone_link"),
+        FOLLOW_RADAR("follow_radar");
 
         public static final Codec<InstructionType> CODEC = StringRepresentable.fromEnum(InstructionType::values);
 
@@ -108,6 +109,10 @@ public record RouteInstruction(
                 value = Math.max(1, Math.min(15, value == 0 ? 15 : value));
                 extraValue = Math.max(1, Math.min(1200, extraValue == 0 ? 20 : extraValue));
             }
+            case FOLLOW_RADAR -> {
+                value = Math.max(0, Math.min(64, value));       // standoff distance (blocks)
+                extraValue = Math.max(0, Math.min(3600, extraValue)); // timeout (seconds, 0 = infinite)
+            }
             default -> {
                 // No extra clamping needed for waypoint coords or parameterless instructions
             }
@@ -132,12 +137,18 @@ public record RouteInstruction(
             case WAIT_BATTERY_FULL -> "Wait Battery Full";
             case UNDOCK -> "Undock";
             case PULSE_REDSTONE_LINK -> "Pulse Link str " + value + " (" + extraValue + "t)";
+            case FOLLOW_RADAR -> extraValue == 0
+                    ? "Follow Radar (dist " + value + "m)"
+                    : "Follow Radar (dist " + value + "m, " + extraValue + "s)";
         };
     }
 
     public Component detailTooltip() {
         if (type == InstructionType.MAP_ROAD) {
             return Component.translatable("gui.createnavigated.route_plan.inst.map_road.tooltip");
+        }
+        if (type == InstructionType.FOLLOW_RADAR) {
+            return Component.translatable("gui.createnavigated.route_plan.inst.follow_radar.tooltip");
         }
         return Component.literal(summary());
     }

@@ -6,9 +6,13 @@ import com.panda.createnavigated.item.RoutePlanItem;
 import com.panda.createnavigated.item.StorageDiskItem;
 import com.panda.createnavigated.menu.NavControllerMenu;
 import com.panda.createnavigated.route.ControlMode;
+import com.panda.createnavigated.route.RouteInstruction;
+import com.panda.createnavigated.route.RouteMode;
+import com.panda.createnavigated.route.RoutePlanData;
 import com.panda.createnavigated.route.nav.NavControllerRunner;
 import com.panda.createnavigated.route.nav.SablePoseHelper;
 import com.panda.createnavigated.route.network.IRouteNetworkHost;
+import com.panda.createnavigated.route.network.NetworkControllerSnapshot;
 import com.panda.createnavigated.route.network.RouteNetworkNodeType;
 import com.panda.createnavigated.route.network.RouteNetworkSavedData;
 import com.panda.createnavigated.storage.StorageDiskData;
@@ -39,6 +43,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -52,6 +57,15 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
     public static final int MAX_PAIRS_PER_CHANNEL = 4;
     public static final int SLOTS_PER_PAIR = 2;
     public static final int GHOST_LINK_COUNT = CHANNEL_COUNT * MAX_PAIRS_PER_CHANNEL * SLOTS_PER_PAIR;
+    public static final long RADAR_TARGET_STALE_TICKS = 40L;
+
+    public record RadarTarget(
+            BlockPos sourcePos,
+            UUID targetId,
+            String targetName,
+            Vec3 position,
+            long updatedAtGameTime
+    ) {}
 
     public static final String[] CHANNEL_LABELS = {
             "Forward",
@@ -100,6 +114,8 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
     private RunState runState = RunState.STOPPED;
     private boolean registeredToNetwork = false;
     private @Nullable UUID routeNetworkId;
+    private @Nullable RadarTarget activeRadarTarget;
+    private int manualOverrideTicks = 0;
 
     public OnboardNavControllerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -128,8 +144,15 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, OnboardNavControllerBlockEntity be) {
-        if (level instanceof ServerLevel serverLevel && be.runState == RunState.RUNNING) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        if (be.runState == RunState.RUNNING) {
+            be.manualOverrideTicks = 0;
             be.runner.tick(serverLevel, be);
+        } else if (be.manualOverrideTicks > 0) {
+            be.manualOverrideTicks--;
+            if (be.manualOverrideTicks == 0) {
+                be.zeroAllOutputs();
+            }
         }
     }
 
@@ -146,7 +169,9 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
     public void setRunState(RunState next) {
         if (this.runState == next) return;
         this.runState = next;
-        if (next != RunState.RUNNING) {
+        if (next == RunState.RUNNING) {
+            this.manualOverrideTicks = 0;
+        } else {
             zeroAllOutputs();
         }
         syncToClients();
@@ -163,9 +188,99 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
     }
 
     public void stopRoute() {
+        manualOverrideTicks = 0;
         runner.reset();
         zeroAllOutputs();
         setRunState(RunState.STOPPED);
+    }
+
+    /**
+     * Applies a short timed manual channel pulse from a Remote Contraption Controller.
+     * Automatically pauses an active route so automated logic does not fight the operator,
+     * and zeroes all channels when the pulse expires.
+     */
+    public void applyManualOverride(int channel, int strength, int durationTicks) {
+        if (channel < 0 || channel >= CHANNEL_COUNT) return;
+        if (runState == RunState.RUNNING) {
+            setRunState(RunState.PAUSED);
+        }
+        zeroAllOutputs();
+        int clamped = Math.max(0, Math.min(15, strength));
+        if (clamped > 0 && durationTicks > 0) {
+            updateChannelPower(channel, clamped);
+            manualOverrideTicks = Math.max(1, Math.min(60, durationTicks));
+        } else {
+            manualOverrideTicks = 0;
+        }
+    }
+
+    public @Nullable RoutePlanData getRoutePlanData() {
+        ItemStack plan = inventory.getStackInSlot(1);
+        if (plan.getItem() instanceof RoutePlanItem) {
+            return RoutePlanItem.getData(plan);
+        }
+        return null;
+    }
+
+    public void applyRemoteRoutePlan(RoutePlanData data) {
+        ItemStack current = inventory.getStackInSlot(1);
+        if (current.getItem() instanceof RoutePlanItem) {
+            RoutePlanItem.setData(current, data);
+            stopRoute();
+            syncToClients();
+        } else {
+            ItemStack created = new ItemStack(ModItems.ROUTE_PLAN.get());
+            RoutePlanItem.setData(created, data);
+            inventory.setStackInSlot(1, created);
+            syncToClients();
+        }
+    }
+
+    public NetworkControllerSnapshot buildNetworkSnapshot(ServerLevel serverLevel) {
+        BlockPos worldPos = SablePoseHelper.projectBlockPos(serverLevel, getBlockPos());
+        ItemStack planStack = inventory.getStackInSlot(1);
+        boolean hasPlan = planStack.getItem() instanceof RoutePlanItem;
+        RouteMode mode = RouteMode.MODE_2D;
+        ControlMode controlMode = ControlMode.STANDARD;
+        int stepCount = 0;
+        String stepSummary = hasPlan ? "Ready" : "No route plan";
+
+        if (hasPlan) {
+            RoutePlanData data = RoutePlanItem.getData(planStack);
+            mode = data.config().mode();
+            controlMode = data.config().controlMode();
+            stepCount = data.instructions().size();
+            if (stepCount == 0) {
+                stepSummary = "Empty plan";
+            } else {
+                int idx = Math.max(0, Math.min(stepCount - 1, runner.getInstructionIndex()));
+                RouteInstruction inst = data.instructions().get(idx);
+                stepSummary = inst.summary();
+            }
+        }
+
+        int[] powers = new int[CHANNEL_COUNT];
+        System.arraycopy(outputStrength, 0, powers, 0, CHANNEL_COUNT);
+
+        RadarTarget radar = getActiveRadarTarget(serverLevel);
+        String radarName = radar != null ? radar.targetName() : "";
+
+        return new NetworkControllerSnapshot(
+                getBlockPos(),
+                serverLevel.dimension(),
+                true,
+                worldPos,
+                runState,
+                runner.getInstructionIndex(),
+                stepCount,
+                stepSummary,
+                powers,
+                getKnownMapSize(serverLevel),
+                radarName,
+                hasPlan,
+                mode,
+                controlMode
+        );
     }
 
     private void zeroAllOutputs() {
@@ -189,6 +304,29 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
 
     public @Nullable UUID getRouteNetworkId() {
         return routeNetworkId;
+    }
+
+    // --- Live Radar target tracking ---
+
+    public void updateRadarTarget(BlockPos sourcePos, UUID targetId, String targetName, Vec3 position, long gameTime) {
+        this.activeRadarTarget = new RadarTarget(sourcePos.immutable(), targetId, targetName, position, gameTime);
+    }
+
+    public void clearRadarTarget(BlockPos sourcePos) {
+        if (this.activeRadarTarget != null && this.activeRadarTarget.sourcePos().equals(sourcePos)) {
+            this.activeRadarTarget = null;
+        }
+    }
+
+    public @Nullable RadarTarget getActiveRadarTarget(ServerLevel serverLevel) {
+        if (this.activeRadarTarget == null) {
+            return null;
+        }
+        if (serverLevel.getGameTime() - this.activeRadarTarget.updatedAtGameTime() > RADAR_TARGET_STALE_TICKS) {
+            this.activeRadarTarget = null;
+            return null;
+        }
+        return this.activeRadarTarget;
     }
 
     public ControlMode getActiveControlMode() {

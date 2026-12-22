@@ -1,11 +1,15 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.blockentity.CameraSensorBlockEntity;
+import com.panda.createnavigated.blockentity.LidarSensorBlockEntity;
 import com.panda.createnavigated.blockentity.NuclearGeneratorBlockEntity;
 import com.panda.createnavigated.blockentity.NuclearCoreBlockEntity;
 import com.panda.createnavigated.blockentity.NuclearEngineBlockEntity;
 import com.panda.createnavigated.blockentity.ContraptionLinkBlockEntity;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
+import com.panda.createnavigated.blockentity.RadarSensorBlockEntity;
+import com.panda.createnavigated.blockentity.RemoteContraptionControllerBlockEntity;
+import com.panda.createnavigated.blockentity.RouteDisplayBlockEntity;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
@@ -31,6 +35,30 @@ public class ModBlockEntities {
             CreateNavigated.REGISTRATE
                     .blockEntity("camera_sensor", CameraSensorBlockEntity::new)
                     .validBlock(ModBlocks.CAMERA_SENSOR)
+                    .register();
+
+    public static final BlockEntityEntry<LidarSensorBlockEntity> LIDAR_SENSOR =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("lidar_sensor", LidarSensorBlockEntity::new)
+                    .validBlock(ModBlocks.LIDAR_SENSOR)
+                    .register();
+
+    public static final BlockEntityEntry<RadarSensorBlockEntity> RADAR_SENSOR =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("radar_sensor", RadarSensorBlockEntity::new)
+                    .validBlock(ModBlocks.RADAR_SENSOR)
+                    .register();
+
+    public static final BlockEntityEntry<RouteDisplayBlockEntity> ROUTE_DISPLAY =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("route_display", RouteDisplayBlockEntity::new)
+                    .validBlock(ModBlocks.ROUTE_DISPLAY)
+                    .register();
+
+    public static final BlockEntityEntry<RemoteContraptionControllerBlockEntity> REMOTE_CONTROLLER =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("remote_controller", RemoteContraptionControllerBlockEntity::new)
+                    .validBlock(ModBlocks.REMOTE_CONTROLLER)
                     .register();
 
     public static final BlockEntityEntry<NuclearCoreBlockEntity> NUCLEAR_CORE =

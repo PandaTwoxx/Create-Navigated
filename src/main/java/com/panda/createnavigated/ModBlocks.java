@@ -1,15 +1,21 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.block.CameraSensorBlock;
+import com.panda.createnavigated.block.LidarSensorBlock;
 import com.panda.createnavigated.block.NuclearGeneratorBlock;
 import com.panda.createnavigated.block.NuclearCoreBlock;
 import com.panda.createnavigated.block.NuclearEngineBlock;
+import com.panda.createnavigated.block.RadarSensorBlock;
+import com.panda.createnavigated.block.RemoteContraptionControllerBlock;
+import com.panda.createnavigated.block.RouteDisplayBlock;
 import com.panda.createnavigated.blockentity.NuclearEngineBlockEntity;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.panda.createnavigated.block.ContraptionLinkBlock;
 import com.panda.createnavigated.block.OnboardNavControllerBlock;
 import com.panda.createnavigated.item.CameraSensorItem;
 import com.panda.createnavigated.item.ContraptionLinkItem;
+import com.panda.createnavigated.item.LidarSensorItem;
+import com.panda.createnavigated.item.RadarSensorItem;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.world.level.block.Blocks;
 
@@ -35,10 +41,44 @@ public class ModBlocks {
     public static final BlockEntry<CameraSensorBlock> CAMERA_SENSOR = CreateNavigated.REGISTRATE
             .block("camera_sensor", CameraSensorBlock::new)
             .initialProperties(() -> Blocks.IRON_BLOCK)
-            .properties(p -> p.strength(2.5f, 6.0f).requiresCorrectToolForDrops())
+            .properties(p -> p.strength(2.5f, 6.0f).requiresCorrectToolForDrops().noOcclusion())
             .blockstate((ctx, prov) -> {})
             .item(CameraSensorItem::new)
             .build()
+            .register();
+
+    public static final BlockEntry<LidarSensorBlock> LIDAR_SENSOR = CreateNavigated.REGISTRATE
+            .block("lidar_sensor", LidarSensorBlock::new)
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.strength(2.5f, 6.0f).requiresCorrectToolForDrops().noOcclusion())
+            .blockstate((ctx, prov) -> {})
+            .item(LidarSensorItem::new)
+            .build()
+            .register();
+
+    public static final BlockEntry<RadarSensorBlock> RADAR_SENSOR = CreateNavigated.REGISTRATE
+            .block("radar_sensor", RadarSensorBlock::new)
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.strength(2.5f, 6.0f).requiresCorrectToolForDrops().noOcclusion())
+            .blockstate((ctx, prov) -> {})
+            .item(RadarSensorItem::new)
+            .build()
+            .register();
+
+    public static final BlockEntry<RouteDisplayBlock> ROUTE_DISPLAY = CreateNavigated.REGISTRATE
+            .block("route_display", RouteDisplayBlock::new)
+            .initialProperties(() -> Blocks.COPPER_BLOCK)
+            .properties(p -> p.strength(3.0f, 6.0f).requiresCorrectToolForDrops())
+            .blockstate((ctx, prov) -> {})
+            .simpleItem()
+            .register();
+
+    public static final BlockEntry<RemoteContraptionControllerBlock> REMOTE_CONTROLLER = CreateNavigated.REGISTRATE
+            .block("remote_controller", RemoteContraptionControllerBlock::new)
+            .initialProperties(() -> Blocks.COPPER_BLOCK)
+            .properties(p -> p.strength(3.0f, 6.0f).requiresCorrectToolForDrops())
+            .blockstate((ctx, prov) -> {})
+            .simpleItem()
             .register();
 
     public static final BlockEntry<NuclearCoreBlock> NUCLEAR_CORE = CreateNavigated.REGISTRATE

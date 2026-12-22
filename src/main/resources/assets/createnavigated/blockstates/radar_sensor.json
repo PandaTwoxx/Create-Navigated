@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "createnavigated:block/radar_sensor" },
+    "facing=east":  { "model": "createnavigated:block/radar_sensor", "y": 90 },
+    "facing=south": { "model": "createnavigated:block/radar_sensor", "y": 180 },
+    "facing=west":  { "model": "createnavigated:block/radar_sensor", "y": 270 }
+  }
+}

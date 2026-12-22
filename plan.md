@@ -30,5 +30,5 @@
 9. Camera Sensor - able to see blocks in a 10x10 area around it - use menu to select boundaries of sensing - unable to pass through floor
 10. Radar Sensor - able to target a sable entity in a 100 block radius around it, binding to the closest one to a ray extending forward from the top of the block or other applicable method.
 11. Storage Disk
-12. Nuclear Battery
+12. Nuclear Generator
 13. Nuclear Motor

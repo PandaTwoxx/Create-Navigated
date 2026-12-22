@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "createnavigated:block/remote_controller_side",
+    "bottom": "createnavigated:block/remote_controller_side",
+    "front": "createnavigated:block/remote_controller_front",
+    "side": "createnavigated:block/remote_controller_side",
+    "particle": "createnavigated:block/remote_controller_front"
+  }
+}

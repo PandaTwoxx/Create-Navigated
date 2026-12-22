@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "createnavigated:block/route_display" },
+    "facing=east":  { "model": "createnavigated:block/route_display", "y": 90 },
+    "facing=south": { "model": "createnavigated:block/route_display", "y": 180 },
+    "facing=west":  { "model": "createnavigated:block/route_display", "y": 270 }
+  }
+}

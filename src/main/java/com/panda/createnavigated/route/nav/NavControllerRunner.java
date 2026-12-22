@@ -2,6 +2,7 @@ package com.panda.createnavigated.route.nav;
 
 import com.panda.createnavigated.block.OnboardNavControllerBlock;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
+import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity.RadarTarget;
 import com.panda.createnavigated.item.RoutePlanItem;
 import com.panda.createnavigated.route.ControlMode;
 import com.panda.createnavigated.route.RouteConfig;
@@ -93,6 +94,11 @@ public class NavControllerRunner {
     private final List<BlockPos> activePath = new ArrayList<>();
     private int pathIndex = 0;
 
+    // FOLLOW_RADAR state
+    private int followRadarTicks = 0;
+    private int radarReplanCooldown = 0;
+    private @org.jetbrains.annotations.Nullable BlockPos lastRadarGoalPos = null;
+
     // MAP_ROAD state
     private BlockPos mapRoadStartPos = null;
     private boolean mapRoadLeftStart = false;
@@ -113,6 +119,7 @@ public class NavControllerRunner {
         pulseStrength = 0;
         clearPathState();
         resetMapRoadState();
+        followRadarTicks = 0;
         driveDir = 0;
         dirHoldTicks = 0;
     }
@@ -124,6 +131,8 @@ public class NavControllerRunner {
         replanCooldownTicks = 0;
         activePath.clear();
         pathIndex = 0;
+        lastRadarGoalPos = null;
+        radarReplanCooldown = 0;
     }
 
     private void resetMapRoadState() {
@@ -213,6 +222,7 @@ public class NavControllerRunner {
                     instructionIndex = 0;
                     clearPathState();
                     resetMapRoadState();
+                    followRadarTicks = 0;
                     driveDir = 0;
                     dirHoldTicks = 0;
                 } else {
@@ -221,6 +231,7 @@ public class NavControllerRunner {
                 }
             }
             case MAP_ROAD -> handleMapRoad(level, controller, config, rawOutputs);
+            case FOLLOW_RADAR -> handleFollowRadar(level, controller, config, inst.value(), inst.extraValue(), rawOutputs);
         }
 
         // Apply config maxRedstoneLevels clamping and transmit to ALL link pairs on each channel
@@ -483,6 +494,78 @@ public class NavControllerRunner {
         double targetLat = pursuitTarget.subtract(worldPos).dot(rightXZ);
         double clampedCorrection = Math.max(-1.5, Math.min(1.5, desiredOffset - targetLat));
         return pursuitTarget.add(rightXZ.scale(clampedCorrection * 0.65));
+    }
+
+    private void handleFollowRadar(
+            ServerLevel level,
+            OnboardNavControllerBlockEntity controller,
+            RouteConfig config,
+            int standoffDistance,
+            int timeoutSeconds,
+            int[] out
+    ) {
+        followRadarTicks++;
+        if (timeoutSeconds > 0 && followRadarTicks >= timeoutSeconds * 20) {
+            advanceInstruction();
+            return;
+        }
+        if (radarReplanCooldown > 0) {
+            radarReplanCooldown--;
+        }
+
+        RadarTarget target = controller.getActiveRadarTarget(level);
+        if (target == null) {
+            // No active radar lock yet: hold safely
+            return;
+        }
+
+        WorldPose wp = SablePoseHelper.resolveWorldPose(
+                level, controller.getBlockPos(), controller.getBlockState(), OnboardNavControllerBlock.FACING
+        );
+        Vec3 worldPos = wp.position();
+        Vec3 targetPos = target.position();
+        boolean is2D = config.mode() == RouteMode.MODE_2D;
+
+        double dist = is2D
+                ? Math.sqrt(horizDistSqr(worldPos, targetPos))
+                : worldPos.distanceTo(targetPos);
+
+        // Hold position once inside standoff distance
+        if (standoffDistance > 0 && dist <= standoffDistance) {
+            return;
+        }
+
+        Vec3 aimPos = targetPos;
+        if (is2D && config.controlMode() == ControlMode.STANDARD && !config.roadBlocks().isEmpty() && dist > Math.max(10.0, standoffDistance + 4.0)) {
+            BlockPos targetBlock = BlockPos.containing(targetPos);
+            boolean targetMoved = lastRadarGoalPos == null || lastRadarGoalPos.distManhattan(targetBlock) > 3;
+            if (!pathComputed || (targetMoved && radarReplanCooldown <= 0)) {
+                computePath(level, controller, config, BlockPos.containing(worldPos), targetBlock);
+                lastRadarGoalPos = targetBlock.immutable();
+                radarReplanCooldown = 15;
+            } else if (shouldReplan2D(level, controller, worldPos)) {
+                computePath(level, controller, config, BlockPos.containing(worldPos), targetBlock);
+                lastRadarGoalPos = targetBlock.immutable();
+                radarReplanCooldown = 15;
+            }
+            if (!activePath.isEmpty()) {
+                advancePathIndex2D(worldPos);
+                if (pathIndex < activePath.size()) {
+                    double lookahead = Math.min(PURE_PURSUIT_MAX_LOOKAHEAD, PURE_PURSUIT_BASE_LOOKAHEAD);
+                    aimPos = samplePurePursuitTarget2D(worldPos, lookahead);
+                    aimPos = applyRoadCenterlineAssist(level, config, wp, worldPos, aimPos);
+                }
+            }
+        }
+
+        steerToward(wp, aimPos, config.controlMode(), out);
+
+        // Smooth deceleration as we approach standoff distance in STANDARD mode
+        if (config.controlMode() == ControlMode.STANDARD && standoffDistance > 0 && dist <= standoffDistance + 2.5) {
+            int maxCreep = Math.max(ACKERMANN_TURN_CREEP, (int) Math.ceil((dist - standoffDistance) * 2.0));
+            out[0] = Math.min(out[0], maxCreep);
+            out[1] = Math.min(out[1], maxCreep);
+        }
     }
 
     private void handleMapRoad(ServerLevel level, OnboardNavControllerBlockEntity controller, RouteConfig config, int[] out) {
@@ -963,6 +1046,7 @@ public class NavControllerRunner {
         pulseTicksRemaining = 0;
         clearPathState();
         resetMapRoadState();
+        followRadarTicks = 0;
         driveDir = 0;
         dirHoldTicks = 0;
     }

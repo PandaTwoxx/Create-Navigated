@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": { "model": "createnavigated:block/lidar_sensor", "y": 180 },
+    "facing=south": { "model": "createnavigated:block/lidar_sensor" },
+    "facing=west":  { "model": "createnavigated:block/lidar_sensor", "y": 90 },
+    "facing=east":  { "model": "createnavigated:block/lidar_sensor", "y": 270 },
+    "facing=up":    { "model": "createnavigated:block/lidar_sensor", "x": 90 },
+    "facing=down":  { "model": "createnavigated:block/lidar_sensor", "x": 270 }
+  }
+}

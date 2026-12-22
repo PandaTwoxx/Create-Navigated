@@ -5,6 +5,7 @@
   "block.createnavigated.contraption_link": "Contraption Link",
   "item.createnavigated.route_plan": "Route Plan",
   "item.createnavigated.storage_disk": "Storage Disk",
+  "item.createnavigated.navigation_mechanism": "Navigation Mechanism",
   "tooltip.createnavigated.route_plan.steps": "Instructions: %s",
   "tooltip.createnavigated.route_plan.dock": "Dock: (%s, %s, %s)",
   "tooltip.createnavigated.route_plan.ballistic": "Ballistic Trajectory Enabled",

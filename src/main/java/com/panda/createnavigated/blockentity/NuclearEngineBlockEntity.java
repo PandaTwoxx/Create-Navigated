@@ -19,11 +19,11 @@ import java.util.List;
 /**
  * Portable Create-compatible nuclear generator engine.
  * Burns 1 Create: New Age nuclear fuel rod for 1200 ticks (1 min) at 256 RPM.
- * Stress capacity: 128.0F SU/RPM -> 32,768 SU total at 256 RPM.
+ * Stress capacity: 256.0F SU/RPM -> 65,536 SU total at 256 RPM.
  */
 public class NuclearEngineBlockEntity extends GeneratingKineticBlockEntity implements IHaveGoggleInformation {
     public static final float GENERATED_RPM = 256.0F;
-    public static final float STRESS_CAPACITY_PER_RPM = 128.0F;
+    public static final float STRESS_CAPACITY_PER_RPM = 256.0F;
 
     private int burnTicksRemaining = 0;
     private int syncTickCounter = 0;

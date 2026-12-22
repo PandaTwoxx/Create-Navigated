@@ -1,10 +1,27 @@
 {
   "variants": {
-    "facing=north": { "model": "createnavigated:block/nuclear_engine" },
-    "facing=south": { "model": "createnavigated:block/nuclear_engine", "y": 180 },
-    "facing=west":  { "model": "createnavigated:block/nuclear_engine", "y": 270 },
-    "facing=east":  { "model": "createnavigated:block/nuclear_engine", "y": 90 },
-    "facing=up":    { "model": "createnavigated:block/nuclear_engine", "x": 90 },
-    "facing=down":  { "model": "createnavigated:block/nuclear_engine", "x": 270 }
+    "facing=east": {
+      "model": "createnavigated:block/nuclear_engine"
+    },
+    "facing=south": {
+      "model": "createnavigated:block/nuclear_engine",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "createnavigated:block/nuclear_engine",
+      "y": 180
+    },
+    "facing=north": {
+      "model": "createnavigated:block/nuclear_engine",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "createnavigated:block/nuclear_engine",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "createnavigated:block/nuclear_engine",
+      "x": 90
+    }
   }
 }

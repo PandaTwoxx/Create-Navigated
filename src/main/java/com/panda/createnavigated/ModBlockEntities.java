@@ -7,7 +7,10 @@ import com.panda.createnavigated.blockentity.NuclearEngineBlockEntity;
 import com.panda.createnavigated.blockentity.ContraptionLinkBlockEntity;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
 import com.simibubi.create.AllPartialModels;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
+import dev.engine_room.flywheel.lib.model.Models;
+import net.minecraft.core.Direction;
 import com.simibubi.create.content.kinetics.base.ShaftRenderer;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
@@ -39,7 +42,14 @@ public class ModBlockEntities {
     public static final BlockEntityEntry<NuclearEngineBlockEntity> NUCLEAR_ENGINE =
             CreateNavigated.REGISTRATE
                     .blockEntity("nuclear_engine", NuclearEngineBlockEntity::new)
-                    .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF), false)
+                    .visual(() -> (context, be, partialTick) -> new OrientedRotatingVisual<>(
+                            context,
+                            be,
+                            partialTick,
+                            Direction.SOUTH,
+                            be.getBlockState().getValue(DirectionalKineticBlock.FACING).getOpposite(),
+                            Models.partial(AllPartialModels.SHAFT_HALF)
+                    ), false)
                     .validBlock(ModBlocks.NUCLEAR_ENGINE)
                     .renderer(() -> ShaftRenderer::new)
                     .register();

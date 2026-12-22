@@ -2,11 +2,11 @@ package com.panda.createnavigated.blockentity;
 
 import com.panda.createnavigated.util.NuclearFuelHelper;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -35,12 +35,21 @@ import java.util.List;
 public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     public static final int ENERGY_CAPACITY = 2_000_000;
     public static final int MAX_TRANSFER = 10_000;
-    public static final int FE_PER_TICK = 1000; // Set to 50 if you meant 1000 FE/second instead of 1000 FE/tick
+    public static final int FE_PER_TICK = 2000; // Set to 50 if you meant 1000 FE/second instead of 1000 FE/tick
 
     private int burnTicksRemaining = 0;
     private int syncTickCounter = 0;
+    private int lastSyncedEnergy = -1;
+    private int lastSyncedBurnTicks = -1;
+    private int lastSyncedFuelCount = -1;
 
-    private final EnergyStorage energyStorage = new EnergyStorage(ENERGY_CAPACITY, MAX_TRANSFER, MAX_TRANSFER) {
+    private final SyncedEnergyStorage energyStorage = new SyncedEnergyStorage(ENERGY_CAPACITY, MAX_TRANSFER, MAX_TRANSFER);
+
+    private class SyncedEnergyStorage extends EnergyStorage {
+        SyncedEnergyStorage(int capacity, int maxReceive, int maxExtract) {
+            super(capacity, maxReceive, maxExtract);
+        }
+
         @Override
         public int receiveEnergy(int toReceive, boolean simulate) {
             int accepted = super.receiveEnergy(toReceive, simulate);
@@ -58,7 +67,11 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
             }
             return extracted;
         }
-    };
+
+        void setEnergyStored(int value) {
+            this.energy = Math.max(0, Math.min(this.capacity, value));
+        }
+    }
 
     private final ItemStackHandler fuelInventory = new ItemStackHandler(1) {
         @Override
@@ -132,7 +145,6 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
             return;
         }
 
-        boolean changed = false;
         if (be.burnTicksRemaining > 0 && be.energyStorage.getEnergyStored() < ENERGY_CAPACITY) {
             be.burnTicksRemaining--;
             int room = ENERGY_CAPACITY - be.energyStorage.getEnergyStored();
@@ -140,7 +152,6 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
             if (add > 0) {
                 be.energyStorage.receiveEnergy(add, false);
             }
-            changed = true;
         }
 
         if (be.burnTicksRemaining <= 0 && be.energyStorage.getEnergyStored() < ENERGY_CAPACITY) {
@@ -149,7 +160,6 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
                 be.burnTicksRemaining = NuclearFuelHelper.BURN_TICKS_PER_ROD;
                 be.fuelInventory.extractItem(0, 1, false);
                 be.syncToClients();
-                changed = true;
             }
         }
 
@@ -165,13 +175,19 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
                     int accepted = neighbor.receiveEnergy(simulated, false);
                     if (accepted > 0) {
                         be.energyStorage.extractEnergy(accepted, false);
-                        changed = true;
                     }
                 }
             }
         }
 
-        if (changed) {
+        int currentEnergy = be.energyStorage.getEnergyStored();
+        int currentBurnTicks = be.burnTicksRemaining;
+        int currentFuelCount = be.fuelInventory.getStackInSlot(0).getCount();
+        boolean dirtyForSync = currentEnergy != be.lastSyncedEnergy
+                || currentBurnTicks != be.lastSyncedBurnTicks
+                || currentFuelCount != be.lastSyncedFuelCount;
+
+        if (dirtyForSync) {
             be.setChanged();
             if (++be.syncTickCounter >= 10) {
                 be.syncTickCounter = 0;
@@ -184,6 +200,9 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
 
     private void syncToClients() {
         setChanged();
+        lastSyncedEnergy = energyStorage.getEnergyStored();
+        lastSyncedBurnTicks = burnTicksRemaining;
+        lastSyncedFuelCount = fuelInventory.getStackInSlot(0).getCount();
         if (level != null && !level.isClientSide) {
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
@@ -205,13 +224,8 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
             fuelInventory.deserializeNBT(registries, tag.getCompound("Fuel"));
         }
         int savedEnergy = Math.max(0, Math.min(ENERGY_CAPACITY, tag.getInt("Energy")));
-        // Reset energy storage to saved value
-        while (energyStorage.getEnergyStored() > 0) {
-            energyStorage.extractEnergy(energyStorage.getEnergyStored(), false);
-        }
-        if (savedEnergy > 0) {
-            energyStorage.receiveEnergy(savedEnergy, false);
-        }
+        // Directly set internal energy without clamping to MAX_TRANSFER (10,000 FE)
+        energyStorage.setEnergyStored(savedEnergy);
         burnTicksRemaining = Math.max(0, tag.getInt("BurnTicks"));
     }
 

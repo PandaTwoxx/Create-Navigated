@@ -7,30 +7,22 @@ import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
 public class NuclearEngineBlock extends DirectionalKineticBlock implements IBE<NuclearEngineBlockEntity> {
-
-    // Matches custom 12x8x16 model bounds [2, 0, 0]..[14, 8, 16] rotated per blockstates/nuclear_engine.json
-    private static final VoxelShape SHAPE_NS   = Block.box(2, 0, 0, 14, 15, 16);
-    private static final VoxelShape SHAPE_EW   = Block.box(0, 0, 2, 16, 15, 14);
-    private static final VoxelShape SHAPE_UP   = Block.box(2, 0, 0, 14, 16, 15);
-    private static final VoxelShape SHAPE_DOWN = Block.box(2, 0, 1, 14, 16, 16);
-
 
     public NuclearEngineBlock(Properties properties) {
         super(properties);
@@ -43,12 +35,7 @@ public class NuclearEngineBlock extends DirectionalKineticBlock implements IBE<N
             @NotNull BlockPos pos,
             @NotNull CollisionContext context
     ) {
-        return switch (state.getValue(FACING)) {
-            case NORTH, SOUTH -> SHAPE_NS;
-            case EAST, WEST -> SHAPE_EW;
-            case UP -> SHAPE_UP;
-            case DOWN -> SHAPE_DOWN;
-        };
+        return Shapes.block();
     }
 
     @Override

@@ -4,6 +4,8 @@ import com.panda.createnavigated.block.CameraSensorBlock;
 import com.panda.createnavigated.block.NuclearGeneratorBlock;
 import com.panda.createnavigated.block.NuclearCoreBlock;
 import com.panda.createnavigated.block.NuclearEngineBlock;
+import com.panda.createnavigated.blockentity.NuclearEngineBlockEntity;
+import com.simibubi.create.api.stress.BlockStressValues;
 import com.panda.createnavigated.block.ContraptionLinkBlock;
 import com.panda.createnavigated.block.OnboardNavControllerBlock;
 import com.panda.createnavigated.item.CameraSensorItem;
@@ -53,6 +55,8 @@ public class ModBlocks {
             .block("nuclear_engine", NuclearEngineBlock::new)
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.strength(4.0f, 12.0f).requiresCorrectToolForDrops().noOcclusion())
+            .onRegister(block -> BlockStressValues.CAPACITIES.register(block, () -> (double) NuclearEngineBlockEntity.STRESS_CAPACITY_PER_RPM))
+            .onRegister(BlockStressValues.setGeneratorSpeed((int) NuclearEngineBlockEntity.GENERATED_RPM))
             .blockstate((ctx, prov) -> {})
             .simpleItem()
             .register();
@@ -60,7 +64,7 @@ public class ModBlocks {
     public static final BlockEntry<NuclearGeneratorBlock> NUCLEAR_GENERATOR = CreateNavigated.REGISTRATE
             .block("nuclear_generator", NuclearGeneratorBlock::new)
             .initialProperties(() -> Blocks.COPPER_BLOCK)
-            .properties(p -> p.strength(3.5f, 12.0f).requiresCorrectToolForDrops())
+            .properties(p -> p.strength(3.5f, 12.0f).requiresCorrectToolForDrops().noOcclusion())
             .blockstate((ctx, prov) -> {})
             .simpleItem()
             .register();

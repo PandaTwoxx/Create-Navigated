@@ -5,7 +5,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class ModNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("6");
+        PayloadRegistrar registrar = event.registrar("7");
         registrar.playToServer(
                 SetGhostLinkPayload.TYPE,
                 SetGhostLinkPayload.STREAM_CODEC,
@@ -30,6 +30,11 @@ public class ModNetwork {
                 SaveRadarConfigPayload.TYPE,
                 SaveRadarConfigPayload.STREAM_CODEC,
                 SaveRadarConfigPayload::handle
+        );
+        registrar.playToServer(
+                SaveGimbalConfigPayload.TYPE,
+                SaveGimbalConfigPayload.STREAM_CODEC,
+                SaveGimbalConfigPayload::handle
         );
         registrar.playToServer(
                 RequestNetworkSyncPayload.TYPE,

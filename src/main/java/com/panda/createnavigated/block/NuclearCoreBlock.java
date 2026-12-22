@@ -4,6 +4,7 @@ import com.panda.createnavigated.ModBlockEntities;
 import com.panda.createnavigated.blockentity.NuclearCoreBlockEntity;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -14,11 +15,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class NuclearCoreBlock extends Block implements EntityBlock, IWrenchable {
     public static final BooleanProperty CRITICAL = BooleanProperty.create("critical");
+    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 14, 14);
 
     public NuclearCoreBlock(Properties properties) {
         super(properties);
@@ -28,6 +32,16 @@ public class NuclearCoreBlock extends Block implements EntityBlock, IWrenchable 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(CRITICAL);
+    }
+
+    @Override
+    protected @NotNull VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected @NotNull VoxelShape getCollisionShape(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
+        return SHAPE;
     }
 
     @Override

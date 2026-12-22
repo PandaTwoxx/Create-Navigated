@@ -1,6 +1,7 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.blockentity.CameraSensorBlockEntity;
+import com.panda.createnavigated.blockentity.GimbalBlockEntity;
 import com.panda.createnavigated.blockentity.LidarSensorBlockEntity;
 import com.panda.createnavigated.blockentity.NuclearGeneratorBlockEntity;
 import com.panda.createnavigated.blockentity.NuclearCoreBlockEntity;
@@ -59,6 +60,12 @@ public class ModBlockEntities {
             CreateNavigated.REGISTRATE
                     .blockEntity("remote_controller", RemoteContraptionControllerBlockEntity::new)
                     .validBlock(ModBlocks.REMOTE_CONTROLLER)
+                    .register();
+
+    public static final BlockEntityEntry<GimbalBlockEntity> GIMBAL =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("gimbal", GimbalBlockEntity::new)
+                    .validBlock(ModBlocks.GIMBAL)
                     .register();
 
     public static final BlockEntityEntry<NuclearCoreBlockEntity> NUCLEAR_CORE =

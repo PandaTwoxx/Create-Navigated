@@ -2,6 +2,8 @@ package com.panda.createnavigated;
 
 import com.panda.createnavigated.menu.CameraSensorMenu;
 import com.panda.createnavigated.menu.CameraSensorScreen;
+import com.panda.createnavigated.menu.GimbalMenu;
+import com.panda.createnavigated.menu.GimbalScreen;
 import com.panda.createnavigated.menu.LidarSensorMenu;
 import com.panda.createnavigated.menu.LidarSensorScreen;
 import com.panda.createnavigated.menu.NavControllerMenu;
@@ -43,6 +45,10 @@ public class ModMenus {
 
     public static final MenuEntry<RemoteContraptionControllerMenu> REMOTE_CONTROLLER = CreateNavigated.REGISTRATE
             .menu("remote_controller", RemoteContraptionControllerMenu::new, () -> RemoteContraptionControllerScreen::new)
+            .register();
+
+    public static final MenuEntry<GimbalMenu> GIMBAL = CreateNavigated.REGISTRATE
+            .menu("gimbal", GimbalMenu::new, () -> GimbalScreen::new)
             .register();
 
     public static void register() {}

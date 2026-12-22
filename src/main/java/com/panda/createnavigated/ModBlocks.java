@@ -1,6 +1,7 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.block.CameraSensorBlock;
+import com.panda.createnavigated.block.GimbalBlock;
 import com.panda.createnavigated.block.LidarSensorBlock;
 import com.panda.createnavigated.block.NuclearGeneratorBlock;
 import com.panda.createnavigated.block.NuclearCoreBlock;
@@ -14,6 +15,7 @@ import com.panda.createnavigated.block.ContraptionLinkBlock;
 import com.panda.createnavigated.block.OnboardNavControllerBlock;
 import com.panda.createnavigated.item.CameraSensorItem;
 import com.panda.createnavigated.item.ContraptionLinkItem;
+import com.panda.createnavigated.item.GimbalItem;
 import com.panda.createnavigated.item.LidarSensorItem;
 import com.panda.createnavigated.item.RadarSensorItem;
 import com.tterrag.registrate.util.entry.BlockEntry;
@@ -81,11 +83,21 @@ public class ModBlocks {
             .simpleItem()
             .register();
 
+    public static final BlockEntry<GimbalBlock> GIMBAL = CreateNavigated.REGISTRATE
+            .block("gimbal", GimbalBlock::new)
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.strength(3.0f, 6.0f).requiresCorrectToolForDrops().noOcclusion())
+            .blockstate((ctx, prov) -> {})
+            .item(GimbalItem::new)
+            .build()
+            .register();
+
     public static final BlockEntry<NuclearCoreBlock> NUCLEAR_CORE = CreateNavigated.REGISTRATE
             .block("nuclear_core", NuclearCoreBlock::new)
             .initialProperties(() -> Blocks.IRON_BLOCK)
             .properties(p -> p.strength(4.0f, 1200.0f)
                     .requiresCorrectToolForDrops()
+                    .noOcclusion()
                     .lightLevel(s -> s.getValue(NuclearCoreBlock.CRITICAL) ? 15 : 4))
             .blockstate((ctx, prov) -> {})
             .simpleItem()

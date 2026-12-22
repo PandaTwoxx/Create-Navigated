@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "createnavigated:block/gimbal" },
+    "facing=east":  { "model": "createnavigated:block/gimbal", "y": 90 },
+    "facing=south": { "model": "createnavigated:block/gimbal", "y": 180 },
+    "facing=west":  { "model": "createnavigated:block/gimbal", "y": 270 }
+  }
+}

@@ -329,6 +329,57 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         return this.activeRadarTarget;
     }
 
+    public record ActiveTarget(Vec3 position, String label, boolean ballistic) {}
+
+    /**
+     * Resolves the controller's active aiming target for linked Gimbals:
+     * uses a live Radar lock if active on FOLLOW_RADAR (or available while no waypoint
+     * is running), otherwise the current GO_TO_WAYPOINT / RETURN_TO_DOCK destination.
+     */
+    public @Nullable ActiveTarget getActiveAimTarget(ServerLevel serverLevel) {
+        RadarTarget radar = getActiveRadarTarget(serverLevel);
+        ItemStack planStack = inventory.getStackInSlot(1);
+        if (!(planStack.getItem() instanceof RoutePlanItem)) {
+            return radar != null ? new ActiveTarget(radar.position(), "Radar: " + radar.targetName(), false) : null;
+        }
+
+        RoutePlanData plan = RoutePlanItem.getData(planStack);
+        boolean ballistic = plan.config().mode() == RouteMode.MODE_3D && plan.config().ballisticTrajectory();
+        var instructions = plan.instructions();
+        if (instructions.isEmpty()) {
+            return radar != null ? new ActiveTarget(radar.position(), "Radar: " + radar.targetName(), ballistic) : null;
+        }
+
+        int idx = Math.max(0, Math.min(instructions.size() - 1, runner.getInstructionIndex()));
+        RouteInstruction current = instructions.get(idx);
+        if (current.type() == RouteInstruction.InstructionType.FOLLOW_RADAR && radar != null) {
+            return new ActiveTarget(radar.position(), "Radar: " + radar.targetName(), ballistic);
+        }
+        if (current.type() == RouteInstruction.InstructionType.GO_TO_WAYPOINT) {
+            String name = current.label().isBlank() ? "Waypoint" : current.label();
+            return new ActiveTarget(Vec3.atCenterOf(current.pos()), name, ballistic);
+        }
+        if (current.type() == RouteInstruction.InstructionType.RETURN_TO_DOCK && plan.config().hasDock()) {
+            return new ActiveTarget(Vec3.atCenterOf(plan.config().dockPos()), "Dock", ballistic);
+        }
+
+        // Fallback: search instructions from current index for next waypoint/dock/radar target
+        for (int offset = 1; offset <= instructions.size(); offset++) {
+            RouteInstruction inst = instructions.get((idx + offset) % instructions.size());
+            if (inst.type() == RouteInstruction.InstructionType.FOLLOW_RADAR && radar != null) {
+                return new ActiveTarget(radar.position(), "Radar: " + radar.targetName(), ballistic);
+            }
+            if (inst.type() == RouteInstruction.InstructionType.GO_TO_WAYPOINT) {
+                String name = inst.label().isBlank() ? "Waypoint" : inst.label();
+                return new ActiveTarget(Vec3.atCenterOf(inst.pos()), name, ballistic);
+            }
+            if (inst.type() == RouteInstruction.InstructionType.RETURN_TO_DOCK && plan.config().hasDock()) {
+                return new ActiveTarget(Vec3.atCenterOf(plan.config().dockPos()), "Dock", ballistic);
+            }
+        }
+        return radar != null ? new ActiveTarget(radar.position(), "Radar: " + radar.targetName(), ballistic) : null;
+    }
+
     public ControlMode getActiveControlMode() {
         ItemStack plan = inventory.getStackInSlot(1);
         if (plan.getItem() instanceof RoutePlanItem) {

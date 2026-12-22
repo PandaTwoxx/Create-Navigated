@@ -2,6 +2,7 @@ package com.panda.createnavigated.block;
 
 import com.panda.createnavigated.ModBlockEntities;
 import com.panda.createnavigated.blockentity.NuclearEngineBlockEntity;
+import com.panda.createnavigated.util.WrenchHelper;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.core.BlockPos;
@@ -58,6 +59,9 @@ public class NuclearEngineBlock extends DirectionalKineticBlock implements IBE<N
             @NotNull InteractionHand hand,
             @NotNull BlockHitResult hitResult
     ) {
+        if (WrenchHelper.isWrench(stack)) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         if (level.getBlockEntity(pos) instanceof NuclearEngineBlockEntity engine) {
             if (!level.isClientSide) {
                 ItemStack remainder = engine.tryInsertFuel(stack);

@@ -8,7 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -132,10 +132,17 @@ public class ContraptionLinkBlock extends Block implements EntityBlock {
             @NotNull Player player,
             @NotNull BlockHitResult hitResult
     ) {
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
+        if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof ContraptionLinkBlockEntity link) {
-                serverPlayer.openMenu(link, link::writeMenuOpenData);
+                if (link.getNetworkId() != null) {
+                    String label = link.getNetworkName().isBlank()
+                            ? link.getNetworkId().toString().substring(0, 8)
+                            : link.getNetworkName();
+                    player.displayClientMessage(Component.literal("Contraption Link: " + label), true);
+                } else {
+                    player.displayClientMessage(Component.translatable("message.createnavigated.contraption_link.target_unbound"), true);
+                }
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

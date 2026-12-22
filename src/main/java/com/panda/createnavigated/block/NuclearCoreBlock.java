@@ -2,8 +2,8 @@ package com.panda.createnavigated.block;
 
 import com.panda.createnavigated.ModBlockEntities;
 import com.panda.createnavigated.blockentity.NuclearCoreBlockEntity;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -14,12 +14,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class NuclearCoreBlock extends Block implements EntityBlock {
+public class NuclearCoreBlock extends Block implements EntityBlock, IWrenchable {
     public static final BooleanProperty CRITICAL = BooleanProperty.create("critical");
 
     public NuclearCoreBlock(Properties properties) {
@@ -60,10 +58,5 @@ public class NuclearCoreBlock extends Block implements EntityBlock {
             return null;
         }
         return (lvl, pos, st, be) -> NuclearCoreBlockEntity.serverTick(lvl, pos, st, (NuclearCoreBlockEntity) be);
-    }
-
-    @Override
-    public @NotNull VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull CollisionContext context) {
-        return Block.box(2, 0, 2, 14, 14, 14);
     }
 }

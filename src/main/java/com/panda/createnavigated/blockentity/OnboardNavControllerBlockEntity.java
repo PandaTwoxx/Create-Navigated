@@ -43,6 +43,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 public class OnboardNavControllerBlockEntity extends BlockEntity implements MenuProvider, IRouteNetworkHost {
@@ -257,6 +259,42 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
             return RouteNetworkSavedData.get(serverLevel).getNetworkMapEntry(routeNetworkId, pos);
         }
         return null;
+    }
+
+    /**
+     * Builds a combined O(1) lookup snapshot of the Route Network shared map and local
+     * Storage Disk entries (local entries override shared ones on conflict).
+     */
+    public Map<BlockPos, MapEntry> getKnownMapSnapshot(ServerLevel serverLevel) {
+        Map<BlockPos, MapEntry> snapshot = new HashMap<>();
+        if (routeNetworkId != null) {
+            RouteNetworkSavedData.NetworkRecord rec = RouteNetworkSavedData.get(serverLevel).getNetwork(routeNetworkId);
+            if (rec != null) {
+                snapshot.putAll(rec.getSharedMap());
+            }
+        }
+        ItemStack disk = inventory.getStackInSlot(0);
+        if (disk.getItem() instanceof StorageDiskItem) {
+            for (MapEntry entry : StorageDiskItem.getData(disk).entries()) {
+                snapshot.put(entry.pos(), entry);
+            }
+        }
+        return snapshot;
+    }
+
+    public int getKnownMapSize(ServerLevel serverLevel) {
+        int size = 0;
+        if (routeNetworkId != null) {
+            RouteNetworkSavedData.NetworkRecord rec = RouteNetworkSavedData.get(serverLevel).getNetwork(routeNetworkId);
+            if (rec != null) {
+                size += rec.getSharedMapSize();
+            }
+        }
+        ItemStack disk = inventory.getStackInSlot(0);
+        if (disk.getItem() instanceof StorageDiskItem) {
+            size += StorageDiskItem.getData(disk).size();
+        }
+        return size;
     }
 
     // --- Multi-pair Redstone Link channels ---

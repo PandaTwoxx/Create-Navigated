@@ -2,6 +2,8 @@ package com.panda.createnavigated.block;
 
 import com.panda.createnavigated.ModBlockEntities;
 import com.panda.createnavigated.blockentity.NuclearGeneratorBlockEntity;
+import com.panda.createnavigated.util.WrenchHelper;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -18,7 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class NuclearGeneratorBlock extends Block implements EntityBlock {
+public class NuclearGeneratorBlock extends Block implements EntityBlock, IWrenchable {
 
     public NuclearGeneratorBlock(Properties properties) {
         super(properties);
@@ -34,6 +36,9 @@ public class NuclearGeneratorBlock extends Block implements EntityBlock {
             @NotNull InteractionHand hand,
             @NotNull BlockHitResult hitResult
     ) {
+        if (WrenchHelper.isWrench(stack)) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         if (level.getBlockEntity(pos) instanceof NuclearGeneratorBlockEntity generator) {
             if (!level.isClientSide) {
                 ItemStack remainder = generator.tryInsertFuel(stack);

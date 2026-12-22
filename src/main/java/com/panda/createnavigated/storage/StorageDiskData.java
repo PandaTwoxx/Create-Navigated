@@ -118,19 +118,19 @@ public record StorageDiskData(List<MapEntry> entries) {
      * Returns a new StorageDiskData with the entry added if not already present and under MAX_ENTRIES.
      */
     public StorageDiskData withEntry(BlockPos pos, ResourceLocation blockId, boolean solid) {
+        if (entries.size() >= MAX_ENTRIES) {
+            return this;
+        }
         BlockPos immutable = pos.immutable();
-        Map<BlockPos, MapEntry> map = new LinkedHashMap<>();
         for (MapEntry existing : entries) {
-            map.put(existing.pos(), existing);
+            if (existing.pos().equals(immutable)) {
+                return this;
+            }
         }
-        if (map.containsKey(immutable)) {
-            return this;
-        }
-        if (map.size() >= MAX_ENTRIES) {
-            return this;
-        }
-        map.put(immutable, new MapEntry(immutable, blockId, solid));
-        return new StorageDiskData(List.copyOf(map.values()));
+        List<MapEntry> updated = new ArrayList<>(entries.size() + 1);
+        updated.addAll(entries);
+        updated.add(new MapEntry(immutable, blockId, solid));
+        return new StorageDiskData(updated);
     }
 
     /**

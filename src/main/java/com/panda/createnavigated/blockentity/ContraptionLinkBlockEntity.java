@@ -1,27 +1,18 @@
 package com.panda.createnavigated.blockentity;
 
-import com.panda.createnavigated.ModMenus;
 import com.panda.createnavigated.block.ContraptionLinkBlock;
-import com.panda.createnavigated.menu.ContraptionLinkMenu;
 import com.panda.createnavigated.route.network.IRouteNetworkHost;
 import com.panda.createnavigated.route.network.NetworkNode;
 import com.panda.createnavigated.route.network.RouteNetworkNodeType;
 import com.panda.createnavigated.route.network.RouteNetworkSavedData;
 import com.panda.createnavigated.route.network.RouteNetworkSavedData.NetworkRecord;
-import com.panda.createnavigated.route.network.RouteNetworkSavedData.NetworkSummary;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -29,14 +20,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
  * Persists a Contraption Link's Route Network binding and registers/unregisters both
  * itself and any adjacent IRouteNetworkHost with RouteNetworkSavedData.
  */
-public class ContraptionLinkBlockEntity extends BlockEntity implements MenuProvider {
+public class ContraptionLinkBlockEntity extends BlockEntity {
 
     private @Nullable UUID networkId;
     private String networkName = "";
@@ -222,28 +212,6 @@ public class ContraptionLinkBlockEntity extends BlockEntity implements MenuProvi
         syncToClient();
     }
 
-    public void writeMenuOpenData(RegistryFriendlyByteBuf buf) {
-        buf.writeBlockPos(worldPosition);
-        if (level instanceof ServerLevel serverLevel) {
-            detectHost();
-            RouteNetworkSavedData data = RouteNetworkSavedData.get(serverLevel);
-            List<NetworkSummary> summaries = data.listSummaries();
-            buf.writeVarInt(summaries.size());
-            for (NetworkSummary summary : summaries) {
-                buf.writeUUID(summary.id());
-                buf.writeUtf(summary.name(), 64);
-                buf.writeVarInt(summary.nodeCount());
-            }
-            buf.writeBoolean(attachedHostType != null);
-            if (attachedHostType != null) {
-                buf.writeUtf(attachedHostType.key(), 32);
-            }
-        } else {
-            buf.writeVarInt(0);
-            buf.writeBoolean(false);
-        }
-    }
-
     private void syncToClient() {
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -287,15 +255,5 @@ public class ContraptionLinkBlockEntity extends BlockEntity implements MenuProvi
     @Override
     public @Nullable Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public @NotNull Component getDisplayName() {
-        return Component.translatable("block.createnavigated.contraption_link");
-    }
-
-    @Override
-    public @Nullable AbstractContainerMenu createMenu(int id, @NotNull Inventory inv, @NotNull Player player) {
-        return new ContraptionLinkMenu(ModMenus.CONTRAPTION_LINK.get(), id, inv, this);
     }
 }

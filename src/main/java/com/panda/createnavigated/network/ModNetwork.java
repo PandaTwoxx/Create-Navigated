@@ -17,11 +17,6 @@ public class ModNetwork {
                 SaveRoutePlanPayload::handle
         );
         registrar.playToServer(
-                SaveContraptionLinkPayload.TYPE,
-                SaveContraptionLinkPayload.STREAM_CODEC,
-                SaveContraptionLinkPayload::handle
-        );
-        registrar.playToServer(
                 SaveCameraConfigPayload.TYPE,
                 SaveCameraConfigPayload.STREAM_CODEC,
                 SaveCameraConfigPayload::handle

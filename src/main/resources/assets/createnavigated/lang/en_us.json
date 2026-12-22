@@ -83,5 +83,7 @@
   "gui.createnavigated.camera_sensor.vert_offset": "Vertical (-5..5):",
   "gui.createnavigated.camera_sensor.floor_occlusion": "Floor Occl: %s",
   "gui.createnavigated.camera_sensor.save": "Save",
-  "block.createnavigated.nuclear_core": "Nuclear Core"
+  "block.createnavigated.nuclear_core": "Nuclear Core",
+  "block.createnavigated.nuclear_engine": "Nuclear Engine",
+  "block.createnavigated.nuclear_generator": "Nuclear Generator"
 }

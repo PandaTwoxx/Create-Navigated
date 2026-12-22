@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "createnavigated:block/nuclear_generator"
+    }
+  }
+}

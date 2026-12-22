@@ -20,6 +20,8 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -59,6 +61,7 @@ public class CreateNavigated {
 
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(ModNetwork::register);
+        modEventBus.addListener(this::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(NuclearCoreExplosionHandler::onExplosionDetonate);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
@@ -67,6 +70,24 @@ public class CreateNavigated {
         ModItems.register();
         ModMenus.register();
         ModBlockEntities.register();
+    }
+
+    private void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.NUCLEAR_ENGINE.get(),
+                (be, side) -> be.getFuelInventory()
+        );
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                ModBlockEntities.NUCLEAR_GENERATOR.get(),
+                (be, side) -> be.getFuelInventory()
+        );
+        event.registerBlockEntity(
+                Capabilities.EnergyStorage.BLOCK,
+                ModBlockEntities.NUCLEAR_GENERATOR.get(),
+                (be, side) -> be.getEnergyStorage()
+        );
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

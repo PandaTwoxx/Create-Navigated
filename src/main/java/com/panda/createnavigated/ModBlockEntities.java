@@ -1,9 +1,14 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.blockentity.CameraSensorBlockEntity;
+import com.panda.createnavigated.blockentity.NuclearGeneratorBlockEntity;
 import com.panda.createnavigated.blockentity.NuclearCoreBlockEntity;
+import com.panda.createnavigated.blockentity.NuclearEngineBlockEntity;
 import com.panda.createnavigated.blockentity.ContraptionLinkBlockEntity;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
+import com.simibubi.create.AllPartialModels;
+import com.simibubi.create.content.kinetics.base.OrientedRotatingVisual;
+import com.simibubi.create.content.kinetics.base.ShaftRenderer;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 
 public class ModBlockEntities {
@@ -29,6 +34,20 @@ public class ModBlockEntities {
             CreateNavigated.REGISTRATE
                     .blockEntity("nuclear_core", NuclearCoreBlockEntity::new)
                     .validBlock(ModBlocks.NUCLEAR_CORE)
+                    .register();
+
+    public static final BlockEntityEntry<NuclearEngineBlockEntity> NUCLEAR_ENGINE =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("nuclear_engine", NuclearEngineBlockEntity::new)
+                    .visual(() -> OrientedRotatingVisual.of(AllPartialModels.SHAFT_HALF), false)
+                    .validBlock(ModBlocks.NUCLEAR_ENGINE)
+                    .renderer(() -> ShaftRenderer::new)
+                    .register();
+
+    public static final BlockEntityEntry<NuclearGeneratorBlockEntity> NUCLEAR_GENERATOR =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("nuclear_generator", NuclearGeneratorBlockEntity::new)
+                    .validBlock(ModBlocks.NUCLEAR_GENERATOR)
                     .register();
 
     public static void register() {}

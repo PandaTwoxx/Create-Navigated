@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "critical=false": {
+      "model": "createnavigated:block/nuclear_core"
+    },
+    "critical=true": {
+      "model": "createnavigated:block/nuclear_core_critical"
+    }
+  }
+}

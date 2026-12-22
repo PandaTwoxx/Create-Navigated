@@ -1,6 +1,7 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.blockentity.CameraSensorBlockEntity;
+import com.panda.createnavigated.blockentity.NuclearCoreBlockEntity;
 import com.panda.createnavigated.blockentity.ContraptionLinkBlockEntity;
 import com.panda.createnavigated.blockentity.OnboardNavControllerBlockEntity;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
@@ -22,6 +23,12 @@ public class ModBlockEntities {
             CreateNavigated.REGISTRATE
                     .blockEntity("camera_sensor", CameraSensorBlockEntity::new)
                     .validBlock(ModBlocks.CAMERA_SENSOR)
+                    .register();
+
+    public static final BlockEntityEntry<NuclearCoreBlockEntity> NUCLEAR_CORE =
+            CreateNavigated.REGISTRATE
+                    .blockEntity("nuclear_core", NuclearCoreBlockEntity::new)
+                    .validBlock(ModBlocks.NUCLEAR_CORE)
                     .register();
 
     public static void register() {}

@@ -1,6 +1,7 @@
 package com.panda.createnavigated;
 
 import com.mojang.logging.LogUtils;
+import com.panda.createnavigated.event.NuclearCoreExplosionHandler;
 import com.panda.createnavigated.network.ModNetwork;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllCreativeModeTabs;
@@ -19,6 +20,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
@@ -57,6 +59,7 @@ public class CreateNavigated {
 
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(ModNetwork::register);
+        NeoForge.EVENT_BUS.addListener(NuclearCoreExplosionHandler::onExplosionDetonate);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 

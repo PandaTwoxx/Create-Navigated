@@ -1,6 +1,7 @@
 package com.panda.createnavigated;
 
 import com.panda.createnavigated.block.CameraSensorBlock;
+import com.panda.createnavigated.block.NuclearCoreBlock;
 import com.panda.createnavigated.block.ContraptionLinkBlock;
 import com.panda.createnavigated.block.OnboardNavControllerBlock;
 import com.panda.createnavigated.item.CameraSensorItem;
@@ -34,6 +35,16 @@ public class ModBlocks {
             .blockstate((ctx, prov) -> {})
             .item(CameraSensorItem::new)
             .build()
+            .register();
+
+    public static final BlockEntry<NuclearCoreBlock> NUCLEAR_CORE = CreateNavigated.REGISTRATE
+            .block("nuclear_core", NuclearCoreBlock::new)
+            .initialProperties(() -> Blocks.IRON_BLOCK)
+            .properties(p -> p.strength(4.0f, 1201.0f)
+                    .requiresCorrectToolForDrops()
+                    .lightLevel(s -> s.getValue(NuclearCoreBlock.CRITICAL) ? 15 : 4))
+            .blockstate((ctx, prov) -> {})
+            .simpleItem()
             .register();
 
     public static void register() {}

@@ -45,6 +45,8 @@ public class NavControllerRunner {
     private BlockPos mapRoadStartPos = null;
     private int mapRoadTicks = 0;
     private final Set<BlockPos> visitedRoadTiles = new HashSet<>();
+    private int noUnvisitedRoadTicks = 0;
+
 
     public void reset() {
         instructionIndex = 0;
@@ -56,6 +58,7 @@ public class NavControllerRunner {
         activePath.clear();
         mapRoadStartPos = null;
         mapRoadTicks = 0;
+        noUnvisitedRoadTicks = 0;
         visitedRoadTiles.clear();
     }
 
@@ -221,41 +224,98 @@ public class NavControllerRunner {
         if (mapRoadStartPos == null) {
             mapRoadStartPos = pos.immutable();
             mapRoadTicks = 0;
+            noUnvisitedRoadTicks = 0;
             visitedRoadTiles.clear();
         }
         mapRoadTicks++;
 
+        // Record road blocks underneath (scans 1..5 blocks down for wheeled chassis)
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                BlockPos floorPos = pos.offset(dx, -1, dz);
-                BlockState bs = level.getBlockState(floorPos);
-                if (!bs.isAir()) {
+                BlockPos roadPos = findRoadSurfaceBelow(level, pos.offset(dx, 0, dz), config);
+                if (roadPos != null) {
+                    BlockState bs = level.getBlockState(roadPos);
                     ResourceLocation id = BuiltInRegistries.BLOCK.getKey(bs.getBlock());
-                    boolean solid = !bs.getCollisionShape(level, floorPos).isEmpty();
-                    if (config.roadBlocks().isEmpty() || config.isRoadBlock(id)) {
-                        controller.recordSeenBlock(level, floorPos, id, solid);
-                        visitedRoadTiles.add(floorPos.immutable());
-                    }
+                    boolean solid = !bs.getCollisionShape(level, roadPos).isEmpty();
+                    controller.recordSeenBlock(level, roadPos, id, solid);
+                    visitedRoadTiles.add(roadPos.immutable());
                 }
             }
         }
 
-        if (config.controlMode() == ControlMode.STANDARD) {
-            out[0] = 8;
+        // Steer toward the best unvisited road block ahead/left/right
+        BlockPos nextTarget = findNextRoadTarget(level, wp, pos, config);
+        if (nextTarget != null) {
+            noUnvisitedRoadTicks = 0;
+            steerToward(wp, Vec3.atCenterOf(nextTarget), config.controlMode(), out);
+        } else {
+            noUnvisitedRoadTicks++;
+            if (config.controlMode() == ControlMode.STANDARD) {
+                out[0] = 6; // Creep briefly across gaps or curves
+            }
         }
 
+        // Stop on closed loop, exhausted road, full disk, or timeout
+        double startDx = wp.position().x - (mapRoadStartPos.getX() + 0.5);
+        double startDz = wp.position().z - (mapRoadStartPos.getZ() + 0.5);
+        double returnRadius = Math.max(2.0, config.arrivalRadius());
         boolean closedLoop = visitedRoadTiles.size() >= MAP_ROAD_START_GRACE_STEPS
                 && mapRoadTicks > 40
-                && pos.distManhattan(mapRoadStartPos) <= 2;
+                && (startDx * startDx + startDz * startDz) <= returnRadius * returnRadius;
         boolean diskFull = controller.isStorageDiskFull();
+        boolean exhausted = visitedRoadTiles.size() >= MAP_ROAD_START_GRACE_STEPS && noUnvisitedRoadTicks > 40;
 
-        if (closedLoop || diskFull || mapRoadTicks > 2400) {
+        if (closedLoop || diskFull || exhausted || mapRoadTicks > 2400) {
             mapRoadStartPos = null;
             mapRoadTicks = 0;
+            noUnvisitedRoadTicks = 0;
             visitedRoadTiles.clear();
             advanceInstruction();
         }
     }
+
+    private BlockPos findRoadSurfaceBelow(ServerLevel level, BlockPos columnTop, RouteConfig config) {
+        for (int dy = -1; dy >= -5; dy--) {
+            BlockPos candidate = columnTop.offset(0, dy, 0);
+            if (!level.isLoaded(candidate)) continue;
+            BlockState bs = level.getBlockState(candidate);
+            if (bs.isAir()) continue;
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(bs.getBlock());
+            if (config.roadBlocks().isEmpty() || config.isRoadBlock(id)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private BlockPos findNextRoadTarget(ServerLevel level, WorldPose wp, BlockPos origin, RouteConfig config) {
+        double[][] probes = {
+                { 3.0,  0.0, 0.0},  // Straight ahead
+                { 2.5, -1.5, 0.3},  // Slight left
+                { 2.5,  1.5, 0.3},  // Slight right
+                { 1.5, -2.5, 0.8},  // Sharp left
+                { 1.5,  2.5, 0.8},  // Sharp right
+                { 0.0, -3.0, 1.4},  // Hard left
+                { 0.0,  3.0, 1.4}   // Hard right
+        };
+
+        BlockPos bestUnvisited = null;
+        double bestUnvisitedCost = Double.POSITIVE_INFINITY;
+
+        for (double[] p : probes) {
+            Vec3 sampleVec = wp.position()
+                    .add(wp.forward().scale(p[0]))
+                    .add(wp.right().scale(p[1]));
+            BlockPos roadPos = findRoadSurfaceBelow(level, BlockPos.containing(sampleVec), config);
+            if (roadPos == null) continue;
+            if (!visitedRoadTiles.contains(roadPos) && p[2] < bestUnvisitedCost) {
+                bestUnvisitedCost = p[2];
+                bestUnvisited = roadPos;
+            }
+        }
+        return bestUnvisited;
+    }
+
 
     private void steerToward(WorldPose wp, Vec3 target, ControlMode controlMode, int[] out) {
         Vec3 toTarget = target.subtract(wp.position());

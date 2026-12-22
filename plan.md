@@ -29,9 +29,6 @@
 8. Lidar Sensor - able to see distance of blocks in a 10x10 area around it - use menu to select boundaries of sensing - unable to pass through floor
 9. Camera Sensor - able to see blocks in a 10x10 area around it - use menu to select boundaries of sensing - unable to pass through floor
 10. Radar Sensor - able to target a sable entity in a 100 block radius around it, binding to the closest one to a ray extending forward from the top of the block or other applicable method.
-11. Distance Sensor - able to detect distance of block directly in front of it
-12. Block sensor - able to detect the type of block directly in front of it
-13. Forward indicator - used by the onboard navigation controller to determine the front of the contraption
-14. Storage Disk
-15. Nuclear Battery
-16. Nuclear Motor
+11. Storage Disk
+12. Nuclear Battery
+13. Nuclear Motor

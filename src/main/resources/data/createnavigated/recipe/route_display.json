@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NCI",
+    "NNN"
+  ],
+  "key": {
+    "N": { "item": "create:brass_casing" },
+    "C": { "item": "createnavigated:navigation_mechanism" },
+    "I": { "item": "create:electron_tube" }
+  },
+  "result": {
+    "id": "createnavigated:route_display",
+    "count": 1
+  }
+}

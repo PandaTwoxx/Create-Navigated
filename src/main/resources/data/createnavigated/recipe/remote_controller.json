@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "create:electron_tube"
+    },
+    {
+      "item": "createnavigated:route_display"
+    },
+    {
+      "item": "create:transmitter"
+    }
+  ],
+  "result": {
+    "id": "createnavigated:remote_controller",
+    "count": 1
+  }
+}

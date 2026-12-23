@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "   ",
+    "CGC",
+    "NNN"
+  ],
+  "key": {
+    "N": { "item": "create:brass_casing" },
+    "C": { "item": "createnavigated:navigation_mechanism" },
+    "G": { "item": "createnavigated:radar_sensor" }
+  },
+  "result": {
+    "id": "createnavigated:gimbal",
+    "count": 1
+  }
+}

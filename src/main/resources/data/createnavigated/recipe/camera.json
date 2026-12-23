@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NN ",
+    "FC ",
+    "NN "
+  ],
+  "key": {
+    "N": { "item": "create:brass_casing" },
+    "C": { "item": "createnavigated:navigation_mechanism" },
+    "F": { "item": "create:framed_glass" }
+  },
+  "result": {
+    "id": "createnavigated:camera_sensor",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NN ",
+    "AC ",
+    "NN "
+  ],
+  "key": {
+    "N": { "item": "create:brass_casing" },
+    "C": { "item": "createnavigated:navigation_mechanism" },
+    "A": { "item": "minecraft:amethyst_shard" }
+  },
+  "result": {
+    "id": "createnavigated:lidar_sensor",
+    "count": 1
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "minecraft:diamond"
+  },
+  "transitional_item": {
+    "id": "minecraft:diamond"
+  },
+  "loops": 5,
+  "results": [
+    { "id": "createnavigated:navigation_mechanism", "chance": 90.0 },
+    { "id": "minecraft:diamond", "chance": 10.0 }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        { "item": "minecraft:diamond" },
+        { "item": "minecraft:compass" }
+      ],
+      "results": [
+        { "id": "minecraft:diamond" }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        { "item": "minecraft:diamond" }
+      ],
+      "results": [
+        { "id": "minecraft:diamond" }
+      ]
+    }
+  ]
+}

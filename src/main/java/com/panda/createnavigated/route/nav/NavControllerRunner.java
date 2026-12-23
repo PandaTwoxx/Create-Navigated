@@ -17,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -68,6 +69,11 @@ public class NavControllerRunner {
     private static final double REVERSE_ENTER_DIST = 1.5;
     private static final double FORWARD_RESUME_DOT_NORM = 0.05;
     private static final int ACKERMANN_TURN_CREEP = 3;
+    private static final int STUCK_CHECK_INTERVAL_TICKS = 40;
+    private static final double STUCK_MOVEMENT_THRESHOLD = 0.25;
+    private static final int REVERSE_RECOVERY_TICKS = 20;
+    private static final int MAX_REVERSE_RECOVERIES = 3;
+    private static final double REVERSE_RECOVERY_DISTANCE = 3.0;
 
     private int instructionIndex = 0;
     private int waitTicksRemaining = 0;
@@ -93,6 +99,11 @@ public class NavControllerRunner {
     private int lastSteerDir = 0;
     private int driveDir = 0;
     private int dirHoldTicks = 0;
+    private int stuckCheckTicks = 0;
+    private int reverseRecoveryTicks = 0;
+    private int reverseRecoveryAttempts = 0;
+    private @org.jetbrains.annotations.Nullable Vec3 lastProgressPosition = null;
+    private final Set<BlockPos> presumedObstacles = new HashSet<>();
     private final Set<BlockPos> visitedRoadTiles = new HashSet<>();
 
     private record RoadSlice(double centerOffset, double width, double leftBoundary, double rightBoundary) {}
@@ -119,6 +130,11 @@ public class NavControllerRunner {
         pathIndex = 0;
         lastRadarGoalPos = null;
         radarReplanCooldown = 0;
+        stuckCheckTicks = 0;
+        reverseRecoveryTicks = 0;
+        reverseRecoveryAttempts = 0;
+        lastProgressPosition = null;
+        presumedObstacles.clear();
     }
 
     private void resetMapRoadState() {
@@ -251,6 +267,30 @@ public class NavControllerRunner {
             return;
         }
 
+        boolean startingReverseRecovery = reverseRecoveryTicks == 0;
+        if (is2D
+                && config.controlMode() == ControlMode.STANDARD
+                && shouldReverseForStall(worldPos)) {
+            if (startingReverseRecovery && reverseRecoveryTicks > 0) {
+                rememberObstacleAhead(wp, worldPos);
+            }
+            Vec3 forward = horizontalUnit(wp.forward(), new Vec3(0, 0, -1));
+            Vec3 reverseTarget = worldPos.subtract(forward.scale(REVERSE_RECOVERY_DISTANCE));
+            driveDir = -1;
+            dirHoldTicks = 0;
+            steerToward(wp, reverseTarget, config.controlMode(), out);
+            out[1] = Math.max(out[1], 6);
+            if (reverseRecoveryTicks == 0) {
+                driveDir = 0;
+                dirHoldTicks = 0;
+                pathComputed = false;
+                pathIsPartial = false;
+                activePath.clear();
+                pathIndex = 0;
+            }
+            return;
+        }
+
         if (!pathComputed) {
             computePath(level, controller, config, current, goal);
         } else if (is2D && shouldReplan2D(level, controller, worldPos)) {
@@ -258,6 +298,9 @@ public class NavControllerRunner {
         }
 
         if (activePath.isEmpty()) {
+            if (is2D) {
+                return;
+            }
             steerToward(wp, goalCenter, config.controlMode(), out);
             return;
         }
@@ -288,7 +331,6 @@ public class NavControllerRunner {
             if (pathIsPartial) {
                 computePath(level, controller, config, current, goal);
                 if (activePath.isEmpty()) {
-                    steerToward(wp, goalCenter, config.controlMode(), out);
                     return;
                 }
             } else {
@@ -310,6 +352,42 @@ public class NavControllerRunner {
         steerToward(wp, target, config.controlMode(), out);
     }
 
+    private boolean shouldReverseForStall(Vec3 worldPos) {
+        if (reverseRecoveryTicks > 0) {
+            reverseRecoveryTicks--;
+            return true;
+        }
+
+        if (lastProgressPosition == null) {
+            lastProgressPosition = worldPos;
+            return false;
+        }
+
+        if (++stuckCheckTicks < STUCK_CHECK_INTERVAL_TICKS) {
+            return false;
+        }
+        stuckCheckTicks = 0;
+
+        double movementSqr = horizDistSqr(worldPos, lastProgressPosition);
+        lastProgressPosition = worldPos;
+        if (movementSqr >= STUCK_MOVEMENT_THRESHOLD * STUCK_MOVEMENT_THRESHOLD) {
+            reverseRecoveryAttempts = 0;
+        } else if (reverseRecoveryAttempts < MAX_REVERSE_RECOVERIES) {
+            reverseRecoveryAttempts++;
+            reverseRecoveryTicks = REVERSE_RECOVERY_TICKS;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void rememberObstacleAhead(WorldPose wp, Vec3 worldPos) {
+        Vec3 forward = horizontalUnit(wp.forward(), new Vec3(0, 0, -1));
+        BlockPos obstacle = BlockPos.containing(worldPos.add(forward.scale(1.5)));
+        presumedObstacles.add(obstacle.immutable());
+        presumedObstacles.add(obstacle.above().immutable());
+    }
+
     private void computePath(
             ServerLevel level,
             OnboardNavControllerBlockEntity controller,
@@ -321,6 +399,10 @@ public class NavControllerRunner {
         pathIndex = 0;
         if (config.mode() == RouteMode.MODE_2D) {
             Map<BlockPos, MapEntry> snapshot = controller.getKnownMapSnapshot(level);
+            ResourceLocation assumedBlockId = BuiltInRegistries.BLOCK.getKey(Blocks.BARRIER);
+            for (BlockPos obstacle : presumedObstacles) {
+                snapshot.put(obstacle, new MapEntry(obstacle, assumedBlockId, true));
+            }
             PathResult result = RoutePathfinder.find2DPathResult(current, goal, config, snapshot::get);
             activePath.addAll(result.waypoints());
             pathIsPartial = !result.complete();
@@ -343,6 +425,10 @@ public class NavControllerRunner {
     private boolean shouldReplan2D(ServerLevel level, OnboardNavControllerBlockEntity controller, Vec3 worldPos) {
         if (activePath.isEmpty()) {
             return replanCooldownTicks <= 0;
+        }
+
+        if (hasKnownObstacleOnPath(level, controller)) {
+            return true;
         }
 
         if (pathIsPartial) {
@@ -376,6 +462,30 @@ public class NavControllerRunner {
         }
 
         return false;
+    }
+
+    private boolean hasKnownObstacleOnPath(ServerLevel level, OnboardNavControllerBlockEntity controller) {
+        int searchStart = Math.max(0, pathIndex);
+        int searchEnd = Math.min(activePath.size(), searchStart + 8);
+        for (int i = searchStart; i < searchEnd; i++) {
+            BlockPos waypoint = activePath.get(i);
+            if (presumedObstacles.contains(waypoint)
+                    || presumedObstacles.contains(waypoint.above())
+                    || isKnownSolid(controller, level, waypoint)
+                    || isKnownSolid(controller, level, waypoint.above())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isKnownSolid(
+            OnboardNavControllerBlockEntity controller,
+            ServerLevel level,
+            BlockPos pos
+    ) {
+        MapEntry entry = controller.lookupKnownMapEntry(level, pos);
+        return entry != null && entry.solid();
     }
 
     private void advancePathIndex2D(Vec3 worldPos) {

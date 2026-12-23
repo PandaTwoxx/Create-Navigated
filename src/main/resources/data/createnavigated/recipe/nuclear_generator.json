@@ -1,0 +1,20 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
+  "pattern": [
+    " BBB ",
+    " GCG ",
+    "GCNCG",
+    " BBB "
+  ],
+  "key": {
+    "B": { "item": "create:brass_casing" },
+    "G": { "item": "create:framed_glass" },
+    "N": { "item": "createnavigated:nuclear_core" },
+    "W": { "item": "create_new_age:copper_wire"}
+  },
+  "result": {
+    "id": "createnavigated:nuclear_generator",
+    "count": 1
+  }
+}

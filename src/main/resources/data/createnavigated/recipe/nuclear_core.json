@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NIN",
+    "NCN",
+    "NIN"
+  ],
+  "key": {
+    "N": { "item": "create_new_age:nuclear_fuel" },
+    "C": { "item": "create:precision_mechanism" },
+    "I": { "item": "minecraft:iron_block" }
+  },
+  "result": {
+    "id": "createnavigated:nuclear_core",
+    "count": 1
+  }
+}

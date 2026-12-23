@@ -1,0 +1,10 @@
+{
+  "type": "create:item_application",
+  "ingredients": [
+    { "item": "createnavigated:nuclear_core" },
+    { "item": "simulated:light_blue_portable_engine" }
+  ],
+  "results": [
+    { "id": "createnavigated:nuclear_engine" }
+  ]
+}

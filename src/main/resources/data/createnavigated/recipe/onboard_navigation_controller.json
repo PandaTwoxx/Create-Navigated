@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CNC",
+    "CIC"
+  ],
+  "key": {
+    "N": { "item": "createnavigated:navigation_mechanism" },
+    "C": { "item": "create:brass_casing" },
+    "I": { "item": "minecraft:diamond" }
+  },
+  "result": {
+    "id": "createnavigated:onboard_nav_controller",
+    "count": 1
+  }
+}

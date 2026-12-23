@@ -8,10 +8,6 @@ import net.minecraft.network.codec.StreamCodec;
 
 import java.util.UUID;
 
-/**
- * Data Component stored on a ContraptionLinkItem when bound to a Route Network
- * (Create Stock Link / Display Link workflow).
- */
 public record BoundNetworkData(UUID networkId, String networkName) {
 
     public static final Codec<BoundNetworkData> CODEC = RecordCodecBuilder.create(instance -> instance.group(

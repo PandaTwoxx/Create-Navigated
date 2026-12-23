@@ -10,12 +10,8 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Set;
 
-/**
- * Soft-dependency helper for identifying Create: New Age nuclear fuel
- * without requiring a hard Maven dependency on Create: New Age.
- */
 public final class NuclearFuelHelper {
-    public static final int BURN_TICKS_PER_ROD = 1200; // 1 minute at 20 TPS
+    public static final int BURN_TICKS_PER_ROD = 1200;
 
     public static final TagKey<Item> NUCLEAR_FUEL_TAG =
             TagKey.create(Registries.ITEM, CreateNavigated.asResource("nuclear_fuel"));

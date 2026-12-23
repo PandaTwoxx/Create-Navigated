@@ -15,10 +15,6 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Lightweight live telemetry snapshot of an Onboard Navigation Controller on a Route Network,
- * synced from server to Route Display and Remote Contraption Controller screens.
- */
 public record NetworkControllerSnapshot(
         BlockPos localPos,
         ResourceKey<Level> dimension,

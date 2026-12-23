@@ -7,9 +7,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Helper to detect Create's Wrench or any modded wrench tagged under c:tools/wrench.
- */
 public final class WrenchHelper {
     public static final TagKey<Item> WRENCH_TAG =
             ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "tools/wrench"));

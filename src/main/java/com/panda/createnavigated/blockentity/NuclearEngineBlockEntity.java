@@ -16,11 +16,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-/**
- * Portable Create-compatible nuclear generator engine.
- * Burns 1 Create: New Age nuclear fuel rod for 1200 ticks (1 min) at 256 RPM.
- * Stress capacity: 256.0F SU/RPM -> 65,536 SU total at 256 RPM.
- */
 public class NuclearEngineBlockEntity extends GeneratingKineticBlockEntity implements IHaveGoggleInformation {
     public static final float GENERATED_RPM = 256.0F;
     public static final float STRESS_CAPACITY_PER_RPM = 256.0F;
@@ -88,7 +83,7 @@ public class NuclearEngineBlockEntity extends GeneratingKineticBlockEntity imple
         if (burnTicksRemaining <= 0) {
             ItemStack fuel = fuelInventory.getStackInSlot(0);
             if (!fuel.isEmpty() && NuclearFuelHelper.isNuclearFuel(fuel)) {
-                // Set burn ticks BEFORE extractItem so onContentsChanged never flashes {fuel=0, burnTicks=0}
+
                 burnTicksRemaining = NuclearFuelHelper.BURN_TICKS_PER_ROD;
                 fuelInventory.extractItem(0, 1, false);
             }
@@ -129,7 +124,6 @@ public class NuclearEngineBlockEntity extends GeneratingKineticBlockEntity imple
                     .append(Component.literal(burnText).withStyle(ChatFormatting.YELLOW)));
         }
 
-        // Append Create's standard RPM / Stress Capacity readout
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         return true;
     }

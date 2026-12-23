@@ -29,18 +29,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Camera Sensor scanning a configurable up-to-10x10 region in front of FACING,
- * with solid-block & floor occlusion checks, pushing seen blocks to a linked
- * OnboardNavControllerBlockEntity's Storage Disk (Issue #7).
- */
 public class CameraSensorBlockEntity extends BlockEntity implements MenuProvider {
 
-    private int width = 5;           // 1..10
-    private int height = 5;          // 1..10
-    private int depth = 8;           // 1..10
-    private int lateralOffset = 0;   // -5..5
-    private int verticalOffset = 0;  // -5..5
+    private int width = 5;
+    private int height = 5;
+    private int depth = 8;
+    private int lateralOffset = 0;
+    private int verticalOffset = 0;
     private boolean floorOcclusion = true;
     private int scanIntervalTicks = 20;
 
@@ -124,9 +119,6 @@ public class CameraSensorBlockEntity extends BlockEntity implements MenuProvider
         }
     }
 
-    /**
-     * Lightweight stepped line-of-sight check so the camera cannot see through solid walls or floor.
-     */
     private boolean isOccluded(ServerLevel level, Vec3 origin, BlockPos originBlock, BlockPos target) {
         Vec3 dest = Vec3.atCenterOf(target);
         Vec3 delta = dest.subtract(origin);

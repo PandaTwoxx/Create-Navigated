@@ -14,9 +14,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Serverbound refresh request for Route Display screens.
- */
 public record RequestNetworkSyncPayload(BlockPos hostPos) implements CustomPacketPayload {
 
     public static final Type<RequestNetworkSyncPayload> TYPE =

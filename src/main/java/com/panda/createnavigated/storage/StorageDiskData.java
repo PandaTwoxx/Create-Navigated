@@ -13,10 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Data Component payload stored on a Storage Disk item (Issue #5).
- * Holds up to 1,000 deduplicated (BlockPos, blockId, solid) entries.
- */
 public record StorageDiskData(List<MapEntry> entries) {
 
     public static final int MAX_ENTRIES = 1000;
@@ -114,9 +110,6 @@ public record StorageDiskData(List<MapEntry> entries) {
         return entry != null ? entry.blockId() : null;
     }
 
-    /**
-     * Returns a new StorageDiskData with the entry added if not already present and under MAX_ENTRIES.
-     */
     public StorageDiskData withEntry(BlockPos pos, ResourceLocation blockId, boolean solid) {
         if (entries.size() >= MAX_ENTRIES) {
             return this;
@@ -133,9 +126,6 @@ public record StorageDiskData(List<MapEntry> entries) {
         return new StorageDiskData(updated);
     }
 
-    /**
-     * Merges another list of entries up to MAX_ENTRIES, skipping duplicates.
-     */
     public StorageDiskData merge(List<MapEntry> incoming) {
         if (incoming == null || incoming.isEmpty() || isFull()) {
             return this;

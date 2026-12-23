@@ -61,7 +61,6 @@ public class RemoteContraptionControllerMenu extends AbstractContainerMenu {
                 ? ContainerLevelAccess.create(be.getLevel(), this.blockPos)
                 : ContainerLevelAccess.NULL;
 
-        // Slot 0: Route Plan upload/download slot (visible on Control tab)
         addSlot(new SlotItemHandler(planHandler, 0, PLAN_SLOT_X, PLAN_SLOT_Y) {
             @Override
             public boolean mayPlace(@NotNull ItemStack stack) {
@@ -74,13 +73,12 @@ public class RemoteContraptionControllerMenu extends AbstractContainerMenu {
             }
         });
 
-        // Player inventory (3 rows)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18));
             }
         }
-        // Hotbar
+
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inv, col, INV_X + col * 18, INV_Y + 58));
         }

@@ -24,13 +24,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Contraption Link item with Create Stock Link / Display Link UX:
- * - Placing a fresh item automatically creates a new Route Network.
- * - Right-clicking an existing Contraption Link copies its network ID & name onto this item.
- * - Placing a bound item attaches to the host and immediately joins that Route Network.
- * - Shift + Right-click in the air clears the binding so you can start a new network.
- */
 public class ContraptionLinkItem extends BlockItem {
 
     public ContraptionLinkItem(Block block, Properties properties) {

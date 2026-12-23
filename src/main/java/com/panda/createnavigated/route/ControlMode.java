@@ -5,11 +5,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Output control scheme for Onboard Navigation Controller channels:
- * - STANDARD: Forward, Backward, Steer Left, Steer Right, Up, Down (6 channels)
- * - PLANE: Assumes constant forward flight; outputs Pull Up, Pull Down, Roll Left, Roll Right (channels 0..3)
- */
 public enum ControlMode implements StringRepresentable {
     STANDARD("standard"),
     PLANE("plane");

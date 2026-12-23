@@ -28,28 +28,22 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Lidar Sensor measuring distances to blocks within a configurable up-to-10x10 area
- * around the sensor (relative to FACING), blocked by floors and solid walls, pushing
- * seen blocks to a linked OnboardNavControllerBlockEntity's Storage Disk.
- */
 public class LidarSensorBlockEntity extends BlockEntity implements MenuProvider {
 
     public static final int MAX_SPAN = 10;
 
-    private int front = 5;           // 0..10 (front + back <= 10)
-    private int back = 5;            // 0..10
-    private int left = 5;            // 0..10 (left + right <= 10)
-    private int right = 5;           // 0..10
-    private int height = 3;          // 1..10
-    private int verticalOffset = 0;  // -5..5
+    private int front = 5;
+    private int back = 5;
+    private int left = 5;
+    private int right = 5;
+    private int height = 3;
+    private int verticalOffset = 0;
     private boolean floorOcclusion = true;
     private int scanIntervalTicks = 20;
 
     private @Nullable BlockPos linkedControllerPos;
     private int tickCounter = 0;
 
-    // Last scan telemetry (synced to client for GUI display)
     private double nearestDistance = -1.0;
     private int lastHitCount = 0;
 
@@ -168,9 +162,6 @@ public class LidarSensorBlockEntity extends BlockEntity implements MenuProvider 
         }
     }
 
-    /**
-     * Stepped line-of-sight check preventing lidar rays from passing through solid walls or floor.
-     */
     private boolean isOccluded(ServerLevel level, Vec3 origin, BlockPos originBlock, BlockPos target) {
         Vec3 dest = Vec3.atCenterOf(target);
         Vec3 delta = dest.subtract(origin);

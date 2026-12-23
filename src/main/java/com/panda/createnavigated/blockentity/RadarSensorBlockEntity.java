@@ -34,11 +34,6 @@ import org.joml.Vector3d;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Radar Sensor targeting a Sable sub-level entity within a configurable radius (up to 100 blocks).
- * Acquires the candidate closest to a forward ray extending from the top of the block, then
- * tracks that bound UUID continuously and pushes updates to a linked OnboardNavControllerBlockEntity.
- */
 public class RadarSensorBlockEntity extends BlockEntity implements MenuProvider {
 
     public static final int MIN_RANGE = 10;
@@ -90,10 +85,6 @@ public class RadarSensorBlockEntity extends BlockEntity implements MenuProvider 
         be.updateTracking(serverLevel, state);
     }
 
-    /**
-     * Casts a forward ray from the top of the radar block and locks onto the closest
-     * Sable sub-level entity within range.
-     */
     public void lockTargetNow(ServerLevel serverLevel) {
         WorldPose wp = SablePoseHelper.resolveWorldPose(serverLevel, worldPosition, getBlockState(), RadarSensorBlock.FACING);
         SubLevelAccess best = findBestTargetAlongRay(serverLevel, wp);
@@ -135,7 +126,7 @@ public class RadarSensorBlockEntity extends BlockEntity implements MenuProvider 
                     return;
                 }
             }
-            // Target left range or unloaded
+
             clearTarget(serverLevel);
         }
 
@@ -215,7 +206,7 @@ public class RadarSensorBlockEntity extends BlockEntity implements MenuProvider 
                 along = directHit.get().distanceTo(rayOrigin);
             } else {
                 double proj = delta.dot(rayDir);
-                if (proj < 0.0) continue; // Only bind candidates in front of the radar ray
+                if (proj < 0.0) continue;
                 perpDist = Math.sqrt(Math.max(0.0, dist * dist - proj * proj));
                 along = proj;
             }

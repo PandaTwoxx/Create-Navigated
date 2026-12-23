@@ -96,11 +96,9 @@ public class RouteDisplayScreen extends AbstractContainerScreen<RouteDisplayMenu
         g.renderOutline(x, y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BORDER);
         g.renderOutline(x + 1, y + 1, PANEL_WIDTH - 2, PANEL_HEIGHT - 2, GOLD_ACCENT);
 
-        // Left contraption list card
         g.fill(x + LIST_X, y + LIST_Y, x + LIST_X + LIST_W, y + LIST_Y + LIST_H, SLOT_BG);
         g.renderOutline(x + LIST_X, y + LIST_Y, LIST_W, LIST_H, SLOT_BORDER);
 
-        // Right detail card
         int dx = x + 138;
         int dw = PANEL_WIDTH - 148;
         g.fill(dx, y + LIST_Y, dx + dw, y + LIST_Y + LIST_H, SLOT_BG);
@@ -125,7 +123,6 @@ public class RouteDisplayScreen extends AbstractContainerScreen<RouteDisplayMenu
                 g.fill(x + LIST_X + 6, ry + 9, x + LIST_X + 11, ry + 14, dotColor);
             }
 
-            // Channel power bars for selected contraption
             NetworkControllerSnapshot sel = list.get(selectedIndex);
             if (sel.loaded()) {
                 int barStartX = dx + 68;

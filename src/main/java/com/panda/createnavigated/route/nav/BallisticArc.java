@@ -5,10 +5,6 @@ import net.minecraft.core.BlockPos;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Computes sampled parabolic ballistic trajectories for 3D routes:
- * y(t) = lerp(startY, targetY, t) + 4 * arcHeight * t * (1 - t)
- */
 public final class BallisticArc {
 
     private BallisticArc() {}

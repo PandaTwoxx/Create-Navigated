@@ -12,10 +12,6 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 import java.util.Iterator;
 
-/**
- * Triggers nearby Nuclear Core blocks when a TNT-class explosion detonates,
- * removing them from the triggering blast's affected blocks so their fuse completes.
- */
 public final class NuclearCoreExplosionHandler {
 
     private NuclearCoreExplosionHandler() {}

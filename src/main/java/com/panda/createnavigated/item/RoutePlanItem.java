@@ -25,10 +25,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Route Plan item storing pure route configuration and ordered instructions
- * in a NeoForge 1.21.1 Data Component (no pathfinding logic).
- */
 public class RoutePlanItem extends Item {
 
     public RoutePlanItem(Properties properties) {

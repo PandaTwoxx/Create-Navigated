@@ -156,8 +156,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         }
     }
 
-    // --- Run state controls ---
-
     public RunState getRunState() {
         return runState;
     }
@@ -194,11 +192,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         setRunState(RunState.STOPPED);
     }
 
-    /**
-     * Applies a short timed manual channel pulse from a Remote Contraption Controller.
-     * Automatically pauses an active route so automated logic does not fight the operator,
-     * and zeroes all channels when the pulse expires.
-     */
     public void applyManualOverride(int channel, int strength, int durationTicks) {
         if (channel < 0 || channel >= CHANNEL_COUNT) return;
         if (runState == RunState.RUNNING) {
@@ -289,8 +282,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         }
     }
 
-    // --- Route Network host ---
-
     @Override
     public RouteNetworkNodeType getRouteNetworkNodeType() {
         return RouteNetworkNodeType.ONBOARD_CONTROLLER;
@@ -305,8 +296,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
     public @Nullable UUID getRouteNetworkId() {
         return routeNetworkId;
     }
-
-    // --- Live Radar target tracking ---
 
     public void updateRadarTarget(BlockPos sourcePos, UUID targetId, String targetName, Vec3 position, long gameTime) {
         this.activeRadarTarget = new RadarTarget(sourcePos.immutable(), targetId, targetName, position, gameTime);
@@ -331,11 +320,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
 
     public record ActiveTarget(Vec3 position, String label, boolean ballistic) {}
 
-    /**
-     * Resolves the controller's active aiming target for linked Gimbals:
-     * uses a live Radar lock if active on FOLLOW_RADAR (or available while no waypoint
-     * is running), otherwise the current GO_TO_WAYPOINT / RETURN_TO_DOCK destination.
-     */
     public @Nullable ActiveTarget getActiveAimTarget(ServerLevel serverLevel) {
         RadarTarget radar = getActiveRadarTarget(serverLevel);
         ItemStack planStack = inventory.getStackInSlot(1);
@@ -363,7 +347,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
             return new ActiveTarget(Vec3.atCenterOf(plan.config().dockPos()), "Dock", ballistic);
         }
 
-        // Fallback: search instructions from current index for next waypoint/dock/radar target
         for (int offset = 1; offset <= instructions.size(); offset++) {
             RouteInstruction inst = instructions.get((idx + offset) % instructions.size());
             if (inst.type() == RouteInstruction.InstructionType.FOLLOW_RADAR && radar != null) {
@@ -395,8 +378,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
                 : CHANNEL_LABELS[channel];
     }
 
-    // --- Storage Disk / shared map ---
-
     public boolean isValidDisk(ItemStack stack) {
         return stack.is(ModItems.STORAGE_DISK.get());
     }
@@ -409,10 +390,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         return StorageDiskItem.getData(disk).isFull();
     }
 
-    /**
-     * Records a scanned block into the shared Route Network map and (if not already stored
-     * on the network) into the controller's installed Storage Disk up to 1,000 entries.
-     */
     public boolean recordSeenBlock(ServerLevel serverLevel, BlockPos pos, ResourceLocation blockId, boolean solid) {
         if (routeNetworkId != null) {
             RouteNetworkSavedData netData = RouteNetworkSavedData.get(serverLevel);
@@ -450,10 +427,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         return null;
     }
 
-    /**
-     * Builds a combined O(1) lookup snapshot of the Route Network shared map and local
-     * Storage Disk entries (local entries override shared ones on conflict).
-     */
     public Map<BlockPos, MapEntry> getKnownMapSnapshot(ServerLevel serverLevel) {
         Map<BlockPos, MapEntry> snapshot = new HashMap<>();
         if (routeNetworkId != null) {
@@ -485,8 +458,6 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
         }
         return size;
     }
-
-    // --- Multi-pair Redstone Link channels ---
 
     public int getPairCount(int channel) {
         if (channel < 0 || channel >= CHANNEL_COUNT) return 1;
@@ -701,7 +672,7 @@ public class OnboardNavControllerBlockEntity extends BlockEntity implements Menu
                 }
             }
         } else if (tag.contains("GhostLinks", Tag.TAG_LIST)) {
-            // Backwards compatibility: migrate legacy flat 2x6 GhostLinks into pair 0 of each channel
+
             ListTag legacy = tag.getList("GhostLinks", Tag.TAG_COMPOUND);
             for (Tag raw : legacy) {
                 CompoundTag entry = (CompoundTag) raw;

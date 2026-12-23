@@ -20,10 +20,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Camera Sensor item: right-click an Onboard Navigation Controller to bind it,
- * then place the camera to feed scanned blocks into that controller's Storage Disk.
- */
 public class CameraSensorItem extends BlockItem {
 
     public CameraSensorItem(Block block, Properties properties) {

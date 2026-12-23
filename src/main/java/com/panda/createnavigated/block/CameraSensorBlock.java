@@ -112,7 +112,6 @@ public class CameraSensorBlock extends Block implements EntityBlock, IWrenchable
         };
     }
 
-
     @Override
     protected @NotNull ItemInteractionResult useItemOn(
             @NotNull ItemStack stack,

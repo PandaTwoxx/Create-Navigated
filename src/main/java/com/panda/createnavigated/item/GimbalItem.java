@@ -20,11 +20,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Gimbal item: right-click an Onboard Navigation Controller to bind it,
- * then place the gimbal on a missile/contraption to compute target aiming
- * angles and align it toward the target while docked.
- */
 public class GimbalItem extends BlockItem {
 
     public GimbalItem(Block block, Properties properties) {

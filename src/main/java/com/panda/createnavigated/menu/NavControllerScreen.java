@@ -43,7 +43,6 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
     protected void init() {
         super.init();
 
-        // Tab buttons (synced via clickMenuButton so server isActive() stays accurate)
         cardsTabBtn = addRenderableWidget(
                 Button.builder(Component.literal("Cards"), b -> sendMenuButton(NavControllerMenu.TAB_CARDS))
                         .bounds(leftPos + 8, topPos + 6, 54, 16)
@@ -55,7 +54,6 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
                         .build()
         );
 
-        // Route transport controls (Cards tab)
         int btnW = 62;
         int gap = 8;
         int rowX = leftPos + (imageWidth - (btnW * 3 + gap * 2)) / 2;
@@ -76,7 +74,6 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
                         .build()
         );
 
-        // Per-channel "-" / "+" buttons (Links tab)
         for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
             final int channel = ch;
             int rowY = topPos + NavControllerMenu.LINKS_START_Y + ch * NavControllerMenu.LINKS_ROW_HEIGHT + 1;
@@ -142,17 +139,15 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
 
     @Override
     protected void renderBg(@NotNull GuiGraphics g, float partialTick, int mouseX, int mouseY) {
-        // Outer shell
+
         g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, COL_BG);
         g.renderOutline(leftPos, topPos, imageWidth, imageHeight, COL_BORDER);
-        // Gold top accent rule
+
         g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + 2, COL_GOLD);
 
-        // Content card
         g.fill(leftPos + 6, topPos + 25, leftPos + imageWidth - 6, topPos + 137, COL_PANEL);
         g.renderOutline(leftPos + 6, topPos + 25, imageWidth - 12, 112, COL_BORDER);
 
-        // Draw active slot frames
         for (Slot slot : menu.slots) {
             if (!slot.isActive()) continue;
             int sx = leftPos + slot.x - 1;
@@ -161,7 +156,6 @@ public class NavControllerScreen extends AbstractContainerScreen<NavControllerMe
             g.renderOutline(sx, sy, 18, 18, slot instanceof GhostLinkSlot ? 0xFF6B5B33 : COL_BORDER);
         }
 
-        // Pair dividers on Links tab
         if (menu.getActiveTab() == Tab.LINKS) {
             for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
                 int count = menu.getPairCount(ch);

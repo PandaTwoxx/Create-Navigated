@@ -26,54 +26,43 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Server-ticked instruction executor for OnboardNavControllerBlockEntity.
- * Supports STANDARD 6-channel mode and PLANE 4-channel flight mode, 8-way road-following A*
- * with pure-pursuit lookahead and dynamic replanning, Standard 3D cruising, Ballistic 3D
- * parabolic arcs, and Stanley-style centerline MAP_ROAD tracking.
- */
 public class NavControllerRunner {
 
     private static final int MAP_ROAD_START_GRACE_TILES = 12;
-    private static final double MAP_ROAD_LEAVE_START_DIST_SQR = 36.0; // 6 blocks
-    private static final double MAP_ROAD_LOOP_CLOSE_DIST_SQR = 9.0;   // 3 blocks
+    private static final double MAP_ROAD_LEAVE_START_DIST_SQR = 36.0;
+    private static final double MAP_ROAD_LOOP_CLOSE_DIST_SQR = 9.0;
     private static final int MAP_ROAD_MAX_TICKS = 2400;
     private static final int MAP_ROAD_LOST_REVERSE_MAX_TICKS = 60;
     private static final int MAP_ROAD_LOST_STOP_TICKS = 80;
 
-    // MAP_ROAD tracking parameters (Stanley controller: heading error + cross-track term)
     private static final double[] MAP_ROAD_LOOKAHEAD_DISTANCES = {0.0, 1.0, 2.0, 3.0, 4.5, 6.0};
     private static final double[] MAP_ROAD_LOOKAHEAD_WEIGHTS   = {2.0, 2.0, 1.6, 1.2, 0.8, 0.4};
     private static final double MAP_ROAD_MAX_HALF_WIDTH = 6.0;
     private static final double MAP_ROAD_PROBE_STEP = 0.25;
     private static final double STANLEY_CROSS_TRACK_GAIN = 0.85;
-    private static final double MAP_ROAD_STEER_DEADZONE_RAD = 0.08; // ~4.6 deg
+    private static final double MAP_ROAD_STEER_DEADZONE_RAD = 0.08;
     private static final double MAP_ROAD_STEER_HYSTERESIS_RAD = 0.03;
-    private static final double MAP_ROAD_FULL_STEER_RAD = 0.65;     // ~37 deg
+    private static final double MAP_ROAD_FULL_STEER_RAD = 0.65;
     private static final int MAP_ROAD_CRUISE_THROTTLE = 8;
     private static final int MAP_ROAD_CURVE_THROTTLE = 5;
     private static final int MAP_ROAD_CRAWL_THROTTLE = 3;
 
-    // Road surface vertical scan relative to floor(controllerY) - 1 (supports tall chassis + 1-block ramps)
     private static final int[] ROAD_SURFACE_Y_OFFSETS = {0, -1, -2, -3, -4, 1, -5};
 
-    // Waypoint travel & pure-pursuit parameters
     private static final double PURE_PURSUIT_BASE_LOOKAHEAD = 2.6;
     private static final double PURE_PURSUIT_MAX_LOOKAHEAD = 3.5;
     private static final double WAYPOINT_PASS_RADIUS = 1.5;
-    private static final double REPLAN_FRONTIER_DIST_SQR = 25.0; // 5 blocks from partial path end
-    private static final double REPLAN_OFF_PATH_DIST_SQR = 36.0; // 6 blocks drift from nearest node
+    private static final double REPLAN_FRONTIER_DIST_SQR = 25.0;
+    private static final double REPLAN_OFF_PATH_DIST_SQR = 36.0;
     private static final int REPLAN_OFF_PATH_COOLDOWN = 20;
     private static final int REPLAN_MAP_GROWTH_COOLDOWN = 40;
     private static final int REPLAN_MAP_GROWTH_THRESHOLD = 12;
 
-    // Angle-based steering for STANDARD mode
-    private static final double STEER_DEADZONE_RAD = 0.06; // ~3.4 deg
-    private static final double STEER_FULL_LOCK_RAD = Math.PI * 0.25; // 45 deg
-    private static final double TURN_SLOW_ANGLE_RAD = 0.25;  // ~14 deg
-    private static final double TURN_SHARP_ANGLE_RAD = 0.60; // ~34 deg
+    private static final double STEER_DEADZONE_RAD = 0.06;
+    private static final double STEER_FULL_LOCK_RAD = Math.PI * 0.25;
+    private static final double TURN_SLOW_ANGLE_RAD = 0.25;
+    private static final double TURN_SHARP_ANGLE_RAD = 0.60;
 
-    // Ackermann forward-bias & direction hysteresis (prevents forward/reverse rocking)
     private static final int MIN_DIR_HOLD_TICKS = 12;
     private static final double REVERSE_ENTER_DOT_NORM = -0.55;
     private static final double REVERSE_ENTER_DIST = 1.5;
@@ -86,7 +75,6 @@ public class NavControllerRunner {
     private int pulseTicksRemaining = 0;
     private int pulseStrength = 0;
 
-    // Active path state
     private boolean pathComputed = false;
     private boolean pathIsPartial = false;
     private int lastPlannedMapSize = 0;
@@ -94,19 +82,17 @@ public class NavControllerRunner {
     private final List<BlockPos> activePath = new ArrayList<>();
     private int pathIndex = 0;
 
-    // FOLLOW_RADAR state
     private int followRadarTicks = 0;
     private int radarReplanCooldown = 0;
     private @org.jetbrains.annotations.Nullable BlockPos lastRadarGoalPos = null;
 
-    // MAP_ROAD state
     private BlockPos mapRoadStartPos = null;
     private boolean mapRoadLeftStart = false;
     private int mapRoadTicks = 0;
     private int roadLostTicks = 0;
-    private int lastSteerDir = 0; // -1 = left, 0 = straight, +1 = right (for deadzone hysteresis)
-    private int driveDir = 0;     // +1 = forward, -1 = reverse, 0 = idle
-    private int dirHoldTicks = 0; // minimum ticks to hold driveDir before flipping
+    private int lastSteerDir = 0;
+    private int driveDir = 0;
+    private int dirHoldTicks = 0;
     private final Set<BlockPos> visitedRoadTiles = new HashSet<>();
 
     private record RoadSlice(double centerOffset, double width, double leftBoundary, double rightBoundary) {}
@@ -216,7 +202,7 @@ public class NavControllerRunner {
                 }
             }
             case LOOP -> {
-                int limit = inst.value(); // 0 = infinite
+                int limit = inst.value();
                 if (limit == 0 || loopCounter < limit) {
                     loopCounter++;
                     instructionIndex = 0;
@@ -234,7 +220,6 @@ public class NavControllerRunner {
             case FOLLOW_RADAR -> handleFollowRadar(level, controller, config, inst.value(), inst.extraValue(), rawOutputs);
         }
 
-        // Apply config maxRedstoneLevels clamping and transmit to ALL link pairs on each channel
         for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
             int maxAllowed = config.getMaxRedstoneLevel(ch);
             int clamped = Math.max(0, Math.min(maxAllowed, rawOutputs[ch]));
@@ -297,7 +282,6 @@ public class NavControllerRunner {
             return;
         }
 
-        // MODE_2D pure-pursuit path following with horizontal XZ distances
         advancePathIndex2D(worldPos);
 
         if (pathIndex >= activePath.size()) {
@@ -308,7 +292,7 @@ public class NavControllerRunner {
                     return;
                 }
             } else {
-                // Reached last planned node but still outside arrivalRadius -> steer directly to goal
+
                 steerToward(wp, goalCenter, config.controlMode(), out);
                 return;
             }
@@ -317,7 +301,6 @@ public class NavControllerRunner {
         double lookaheadDist = Math.min(PURE_PURSUIT_MAX_LOOKAHEAD, Math.max(PURE_PURSUIT_BASE_LOOKAHEAD, finalRadius * 0.85));
         Vec3 target = samplePurePursuitTarget2D(worldPos, lookaheadDist);
 
-        // Apply gentle road-centerline assist when cruising along mapped roads in STANDARD mode
         if (config.controlMode() == ControlMode.STANDARD
                 && !config.roadBlocks().isEmpty()
                 && distToGoalSqr > (finalRadius + 2.0) * (finalRadius + 2.0)) {
@@ -362,7 +345,6 @@ public class NavControllerRunner {
             return replanCooldownTicks <= 0;
         }
 
-        // Approaching end of a partial (node-capped) path -> extend route from current position
         if (pathIsPartial) {
             Vec3 frontier = Vec3.atCenterOf(activePath.get(activePath.size() - 1));
             if (horizDistSqr(worldPos, frontier) <= REPLAN_FRONTIER_DIST_SQR) {
@@ -374,7 +356,6 @@ public class NavControllerRunner {
             return false;
         }
 
-        // Drifted far off the nearest remaining waypoint -> replan
         double minDistSqr = Double.POSITIVE_INFINITY;
         int searchStart = Math.max(0, pathIndex);
         int searchEnd = Math.min(activePath.size(), searchStart + 16);
@@ -388,7 +369,6 @@ public class NavControllerRunner {
             return true;
         }
 
-        // Replan if sensors significantly expanded the known map (e.g., new roads or obstacles ahead)
         int currentMapSize = controller.getKnownMapSize(level);
         if (currentMapSize >= lastPlannedMapSize + REPLAN_MAP_GROWTH_THRESHOLD) {
             replanCooldownTicks = REPLAN_MAP_GROWTH_COOLDOWN;
@@ -401,7 +381,6 @@ public class NavControllerRunner {
     private void advancePathIndex2D(Vec3 worldPos) {
         if (activePath.isEmpty()) return;
 
-        // First snap forward to the closest remaining waypoint within a small window to prevent backtracking
         int bestIdx = pathIndex;
         double bestDistSqr = Double.POSITIVE_INFINITY;
         int windowEnd = Math.min(activePath.size(), pathIndex + 8);
@@ -414,7 +393,6 @@ public class NavControllerRunner {
         }
         pathIndex = bestIdx;
 
-        // Advance past waypoints already reached within WAYPOINT_PASS_RADIUS (never consume final node here)
         double passRadiusSqr = WAYPOINT_PASS_RADIUS * WAYPOINT_PASS_RADIUS;
         while (pathIndex < activePath.size() - 1) {
             Vec3 nodeCenter = Vec3.atCenterOf(activePath.get(pathIndex));
@@ -448,11 +426,6 @@ public class NavControllerRunner {
         return Vec3.atCenterOf(activePath.get(lastIdx));
     }
 
-    /**
-     * When following a 2D A* path on configured road blocks, nudges the pure-pursuit target
-     * toward the measured road centerline as long as the road direction agrees with the path
-     * (so intersections and off-road docks still follow A* cleanly).
-     */
     private Vec3 applyRoadCenterlineAssist(
             ServerLevel level,
             RouteConfig config,
@@ -464,7 +437,6 @@ public class NavControllerRunner {
         Vec3 rightXZ = horizontalRight(wp, forwardXZ);
         Vec3 toTargetXZ = horizontalUnit(pursuitTarget.subtract(worldPos), forwardXZ);
 
-        // Only assist if the target is roughly in front/along the rover's travel direction
         if (toTargetXZ.dot(forwardXZ) < 0.35) {
             return pursuitTarget;
         }
@@ -484,12 +456,10 @@ public class NavControllerRunner {
         Vec3 cAhead = aheadCenter.add(rightXZ.scale(aheadSlice.centerOffset()));
         Vec3 roadDir = horizontalUnit(cAhead.subtract(cNear), forwardXZ);
 
-        // Verify the road heading agrees with where A* wants to go (don't override intersection turns)
         if (roadDir.dot(toTargetXZ) < 0.5) {
             return pursuitTarget;
         }
 
-        // Shift target laterally toward the road centerline
         double desiredOffset = 0.65 * aheadSlice.centerOffset() + 0.35 * nearSlice.centerOffset();
         double targetLat = pursuitTarget.subtract(worldPos).dot(rightXZ);
         double clampedCorrection = Math.max(-1.5, Math.min(1.5, desiredOffset - targetLat));
@@ -515,7 +485,7 @@ public class NavControllerRunner {
 
         RadarTarget target = controller.getActiveRadarTarget(level);
         if (target == null) {
-            // No active radar lock yet: hold safely
+
             return;
         }
 
@@ -530,7 +500,6 @@ public class NavControllerRunner {
                 ? Math.sqrt(horizDistSqr(worldPos, targetPos))
                 : worldPos.distanceTo(targetPos);
 
-        // Hold position once inside standoff distance
         if (standoffDistance > 0 && dist <= standoffDistance) {
             return;
         }
@@ -560,7 +529,6 @@ public class NavControllerRunner {
 
         steerToward(wp, aimPos, config.controlMode(), out);
 
-        // Smooth deceleration as we approach standoff distance in STANDARD mode
         if (config.controlMode() == ControlMode.STANDARD && standoffDistance > 0 && dist <= standoffDistance + 2.5) {
             int maxCreep = Math.max(ACKERMANN_TURN_CREEP, (int) Math.ceil((dist - standoffDistance) * 2.0));
             out[0] = Math.min(out[0], maxCreep);
@@ -584,7 +552,6 @@ public class NavControllerRunner {
         }
         mapRoadTicks++;
 
-        // Record actual road surface blocks underneath the controller (works for elevated chassis)
         boolean hasRoadFilter = !config.roadBlocks().isEmpty();
         int scanRange = hasRoadFilter ? 2 : 1;
         for (int dx = -scanRange; dx <= scanRange; dx++) {
@@ -624,14 +591,6 @@ public class NavControllerRunner {
         }
     }
 
-    /**
-     * Stanley-style multi-slice road centerline tracking:
-     * - Probes road edges perpendicular to rover heading at 0..6 blocks ahead using symmetric
-     *   half-step offsets so Minecraft block boundaries introduce zero bias on straight roads.
-     * - Combines road tangent heading error and cross-track offset to eliminate S-curve weaving.
-     * - Proactively slows down for upcoming curves and reverses gently to recover if a sharp
-     *   corner is overshot.
-     */
     private void applyMapRoadSteering(ServerLevel level, RouteConfig config, Vec3 worldPos, WorldPose wp, int[] out) {
         Vec3 forwardXZ = horizontalUnit(wp.forward(), new Vec3(0, 0, -1));
         Vec3 rightXZ = horizontalRight(wp, forwardXZ);
@@ -697,7 +656,7 @@ public class NavControllerRunner {
             if (roadLostTicks <= MAP_ROAD_LOST_REVERSE_MAX_TICKS) {
                 RoadSlice behind = findRoadBehind(level, config, worldPos, forwardXZ, rightXZ);
                 if (behind != null) {
-                    // Gently reverse back onto the road with Ackermann reverse steering inversion
+
                     out[0] = 0;
                     out[1] = ACKERMANN_TURN_CREEP;
                     double recoverOffset = behind.centerOffset();
@@ -710,7 +669,7 @@ public class NavControllerRunner {
                     return;
                 }
             }
-            // No road visible ahead or behind: stop pushing forward and wait for recovery timeout
+
             out[0] = 0;
             out[1] = 0;
             return;
@@ -723,7 +682,6 @@ public class NavControllerRunner {
         Vec3 nearCenter = nearWeight > 0.0 ? nearCenterSum.scale(1.0 / nearWeight) : firstCenter;
         Vec3 aheadCenter = aheadWeight > 0.0 ? aheadCenterSum.scale(1.0 / aheadWeight) : lastCenter;
 
-        // Compute tangent direction of the road from near -> ahead centerline points
         Vec3 tangentDelta = aheadCenter.subtract(nearCenter);
         double headingError = 0.0;
         if (tangentDelta.x * tangentDelta.x + tangentDelta.z * tangentDelta.z >= 0.25) {
@@ -734,12 +692,9 @@ public class NavControllerRunner {
             headingError = Math.atan2(aheadOffset - nearOffset, Math.max(1.5, lastDist));
         }
 
-        // Stanley law: combine road heading error with cross-track centering error.
-        // Sign convention: positive = steer RIGHT (out[3]), negative = steer LEFT (out[2]).
         double crossTrackTerm = Math.atan2(STANLEY_CROSS_TRACK_GAIN * nearOffset, 1.0);
         double steerAngle = clamp(headingError + crossTrackTerm, -Math.PI * 0.5, Math.PI * 0.5);
 
-        // At a wide sudden expansion (T-junction / 90-degree corner), gently commit if nearly centered
         if (maxAheadWidth > nearWidth + 1.5 && Math.abs(steerAngle) < MAP_ROAD_STEER_DEADZONE_RAD && lastSteerDir != 0) {
             steerAngle = lastSteerDir * 0.35;
         }
@@ -756,14 +711,14 @@ public class NavControllerRunner {
                 steerPower = Math.max(steerPower, 12);
             }
             if (steerAngle < 0.0) {
-                out[2] = steerPower; // steer left
+                out[2] = steerPower;
                 lastSteerDir = -1;
             } else {
-                out[3] = steerPower; // steer right
+                out[3] = steerPower;
                 lastSteerDir = 1;
             }
         } else if (roadLostAhead && !roadStraightAheadNear && lastSteerDir != 0) {
-            // Road ends right ahead: keep committing strongly in the previous turn direction
+
             if (lastSteerDir < 0) {
                 out[2] = 12;
             } else {
@@ -773,7 +728,6 @@ public class NavControllerRunner {
             lastSteerDir = 0;
         }
 
-        // Proactive curve throttle control (always keeps at least creep speed so Ackermann wheels turn)
         if ((roadLostAhead && !roadStraightAheadNear) || absAngle > 0.55 || absNear > 1.2) {
             out[0] = Math.max(MAP_ROAD_CRAWL_THROTTLE, ACKERMANN_TURN_CREEP);
         } else if (absAngle > 0.25 || absNear > 0.55) {
@@ -801,11 +755,6 @@ public class NavControllerRunner {
         return null;
     }
 
-    /**
-     * Probes laterally along rightXZ around sampleCenter using symmetric half-step offsets
-     * ((k + 0.5) * step) so exact integer Minecraft block boundaries produce zero bias.
-     * Returns signed centerline offset (positive = right, negative = left).
-     */
     private RoadSlice findRoadSlice(ServerLevel level, RouteConfig config, Vec3 sampleCenter, Vec3 rightXZ) {
         double refY = sampleCenter.y;
         double halfStep = MAP_ROAD_PROBE_STEP * 0.5;
@@ -833,7 +782,6 @@ public class NavControllerRunner {
             return new RoadSlice(0.5 * (leftBoundary + rightBoundary), rightBoundary - leftBoundary, leftBoundary, rightBoundary);
         }
 
-        // Center is off the road: search symmetrically outward for the nearest road strip
         double bestHit = 0.0;
         boolean hit = false;
         for (double lat = halfStep; lat <= MAP_ROAD_MAX_HALF_WIDTH; lat += MAP_ROAD_PROBE_STEP) {
@@ -848,7 +796,7 @@ public class NavControllerRunner {
                 } else if (leftHit && !rightHit) {
                     bestHit = -lat;
                 } else {
-                    // Exact tie: stick with previous steering side if available
+
                     bestHit = lastSteerDir < 0 ? -lat : lat;
                 }
                 hit = true;
@@ -912,7 +860,7 @@ public class NavControllerRunner {
     }
 
     private static Vec3 horizontalRight(WorldPose wp, Vec3 forwardXZ) {
-        // In Minecraft coordinates: NORTH = (0, 0, -1), EAST (right) = (1, 0, 0) = (-fz, 0, fx)
+
         return horizontalUnit(wp.right(), new Vec3(-forwardXZ.z, 0.0, forwardXZ.x));
     }
 
@@ -971,9 +919,6 @@ public class NavControllerRunner {
                 dirHoldTicks = MIN_DIR_HOLD_TICKS;
             }
 
-            // Angle-based steering gives crisp turning on close sharp bends and steady tracking far away.
-            // Preserve Ackermann reverse steering inversion: when reversing, invert steering sign
-            // so turning wheels swings the nose toward the target.
             double steerAngle;
             if (horizLen <= 1e-4) {
                 steerAngle = 0.0;
@@ -1007,11 +952,11 @@ public class NavControllerRunner {
             if (steering) {
                 int steerPower = angleToSteerStrength(absAngle, STEER_FULL_LOCK_RAD);
                 if (steerAngle < 0.0) {
-                    out[2] = steerPower; // steer left
+                    out[2] = steerPower;
                     out[3] = 0;
                 } else {
                     out[2] = 0;
-                    out[3] = steerPower; // steer right
+                    out[3] = steerPower;
                 }
             } else {
                 out[2] = 0;

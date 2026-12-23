@@ -28,10 +28,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-/**
- * Route Display block entity that mounts a Contraption Link to join a Route Network
- * and streams live telemetry of all connected Onboard Navigation Controllers to viewers.
- */
 public class RouteDisplayBlockEntity extends BlockEntity implements MenuProvider, IRouteNetworkHost {
 
     private static final int SYNC_INTERVAL_TICKS = 10;

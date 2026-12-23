@@ -7,9 +7,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
-/**
- * Persistent identifier for a single node registered inside a Route Network.
- */
 public record NetworkNode(BlockPos pos, ResourceKey<Level> dimension, RouteNetworkNodeType nodeType) {
 
     public NetworkNode {

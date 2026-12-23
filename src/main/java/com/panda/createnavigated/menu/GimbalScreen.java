@@ -129,7 +129,6 @@ public class GimbalScreen extends AbstractContainerScreen<GimbalMenu> {
         g.renderOutline(x, y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BORDER);
         g.renderOutline(x + 1, y + 1, PANEL_WIDTH - 2, PANEL_HEIGHT - 2, GOLD_ACCENT);
 
-        // Live telemetry card
         g.fill(x + 10, y + 32, x + PANEL_WIDTH - 10, y + 78, SLOT_BG);
         g.renderOutline(x + 10, y + 32, PANEL_WIDTH - 20, 46, SLOT_BORDER);
     }

@@ -22,12 +22,6 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Two-tab Route Plan editor matching NavControllerScreen's slate-blue/gold palette:
- * - Instructions tab: type selector, dynamic parameter EditBoxes, '+' button, scrollable list (^ / v / x).
- * - Config tab: 2D/3D toggle, 6 max redstone levels (0-15), dock coords, cruising Y & ballistic
- *   toggle (active in 3D), and road blocks list.
- */
 public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     private static final int BG_DARK_BLUE = 0xFF283747;
     private static final int PANEL_BORDER = 0xFF141D26;
@@ -49,7 +43,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
 
     private Tab activeTab = Tab.INSTRUCTIONS;
 
-    // Editable RouteConfig state
     private RouteMode mode;
     private ControlMode controlMode;
     private final String[] redstoneLevelTexts = new String[RouteConfig.CHANNEL_COUNT];
@@ -64,11 +57,9 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     private String roadBlockInputText = "";
     private int roadScroll = 0;
 
-    // Editable instructions state
     private final List<RouteInstruction> instructions = new ArrayList<>();
     private int instScroll = 0;
 
-    // Draft instruction inputs
     private InstructionType draftType = InstructionType.GO_TO_WAYPOINT;
     private String draftLabel = "";
     private String draftX = "0";
@@ -77,7 +68,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     private String draftValue = "1";
     private String draftExtra = "20";
 
-    // Active widgets
     private EditBox labelBox;
     private EditBox xBox;
     private EditBox yBox;
@@ -150,7 +140,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         int x = this.leftPos;
         int y = this.topPos;
 
-        // Top tabs styled like NavControllerScreen
         Button instTabBtn = Button.builder(
                         Component.translatable("gui.createnavigated.route_plan.tab.instructions"),
                         b -> switchTab(Tab.INSTRUCTIONS))
@@ -187,7 +176,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     }
 
     private void initInstructionsTab(int x, int y) {
-        // Type selector + '+' append button
+
         addRenderableWidget(Button.builder(draftType.displayName(), b -> {
             snapshotInputs();
             draftType = draftType.next();
@@ -199,7 +188,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                 .bounds(x + 274, y + 22, 24, 18)
                 .build());
 
-        // Dynamic parameter EditBoxes for selected type
         switch (draftType) {
             case GO_TO_WAYPOINT -> {
                 labelBox = createBox(x + 10, y + 46, 128, 16, 64, draftLabel, "Label");
@@ -219,11 +207,10 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                 extraBox = createBox(x + 198, y + 46, 64, 16, 4, draftExtra, "0=inf");
             }
             default -> {
-                // MAP_ROAD, RETURN_TO_DOCK, WAIT_BATTERY_FULL, UNDOCK take no inline params
+
             }
         }
 
-        // Scrollable instruction list rows with ^ / v / x controls
         clampInstScroll();
         int rowY = y + 76;
         for (int i = 0; i < VISIBLE_INSTRUCTIONS; i++) {
@@ -270,14 +257,13 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     }
 
     private void initConfigTab(int x, int y) {
-        // 2D / 3D toggle
+
         addRenderableWidget(Button.builder(mode.displayName(), b -> {
             snapshotInputs();
             mode = (mode == RouteMode.MODE_2D) ? RouteMode.MODE_3D : RouteMode.MODE_2D;
             rebuildWidgets();
         }).bounds(x + 10, y + 22, 140, 18).build());
 
-        // Ballistic toggle (3D only)
         Button ballisticBtn = Button.builder(
                 Component.translatable("gui.createnavigated.route_plan.ballistic", ballisticTrajectory ? "ON" : "OFF"),
                 b -> {
@@ -288,7 +274,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         ballisticBtn.active = (mode == RouteMode.MODE_3D);
         addRenderableWidget(ballisticBtn);
 
-        // Control mode toggle (Standard 6-ch vs Plane 4-ch) + Cruising Y (3D only)
         addRenderableWidget(Button.builder(controlMode.displayName(), b -> {
             snapshotInputs();
             controlMode = controlMode.toggle();
@@ -299,7 +284,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
         cruisingAltBox.setEditable(mode == RouteMode.MODE_3D);
         arrivalRadiusBox = createBox(x + 260, y + 46, 38, 15, 2, arrivalRadiusText, "1-32");
 
-        // Dock X/Y/Z + Set/Clear toggle
         dockXBox = createBox(x + 48, y + 68, 46, 15, 8, dockXText, "X");
         dockYBox = createBox(x + 98, y + 68, 42, 15, 8, dockYText, "Y");
         dockZBox = createBox(x + 144, y + 68, 46, 15, 8, dockZText, "Z");
@@ -311,7 +295,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
                     rebuildWidgets();
                 }).bounds(x + 196, y + 67, 102, 17).build());
 
-        // 6 compact Max Redstone Level inputs (0-15) matching CHANNEL_LABELS
         int leftColX = x + 76;
         int rightColX = x + 224;
         for (int i = 0; i < RouteConfig.CHANNEL_COUNT; i++) {
@@ -322,7 +305,6 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
             redstoneBoxes[i] = createBox(bx, by, 44, 15, 2, redstoneLevelTexts[i], "0-15");
         }
 
-        // Road Blocks input + add button
         roadBlockBox = createBox(x + 10, y + 162, 232, 15, 128, roadBlockInputText, "minecraft:stone_bricks");
         addRenderableWidget(Button.builder(Component.literal("+ Add"), b -> addRoadBlock())
                 .bounds(x + 246, y + 161, 52, 17)
@@ -570,7 +552,7 @@ public class RoutePlanScreen extends AbstractContainerScreen<RoutePlanMenu> {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (getFocused() instanceof EditBox box && box.isFocused()) {
-            if (keyCode == 256) { // GLFW_KEY_ESCAPE
+            if (keyCode == 256) {
                 onClose();
                 return true;
             }

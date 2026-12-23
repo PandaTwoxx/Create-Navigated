@@ -13,10 +13,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Route configuration stored on a Route Plan item.
- * Keeps original 6-channel STANDARD mode and adds optional PLANE flight mode.
- */
 public record RouteConfig(
         RouteMode mode,
         ControlMode controlMode,

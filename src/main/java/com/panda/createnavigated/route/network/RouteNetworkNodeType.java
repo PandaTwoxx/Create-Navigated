@@ -2,9 +2,6 @@ package com.panda.createnavigated.route.network;
 
 import net.minecraft.network.chat.Component;
 
-/**
- * Types of nodes that can belong to a Route Network (Issue #3).
- */
 public enum RouteNetworkNodeType {
     ONBOARD_CONTROLLER("onboard_controller"),
     REMOTE_CONTROLLER("remote_controller"),

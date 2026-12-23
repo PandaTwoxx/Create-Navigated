@@ -115,7 +115,6 @@ public class RadarSensorScreen extends AbstractContainerScreen<RadarSensorMenu> 
         guiGraphics.renderOutline(x, y, PANEL_WIDTH, PANEL_HEIGHT, PANEL_BORDER);
         guiGraphics.renderOutline(x + 1, y + 1, PANEL_WIDTH - 2, PANEL_HEIGHT - 2, GOLD_ACCENT);
 
-        // Status card for locked Sable entity
         guiGraphics.fill(x + 10, y + 34, x + PANEL_WIDTH - 10, y + 70, SLOT_BG);
         guiGraphics.renderOutline(x + 10, y + 34, PANEL_WIDTH - 20, 36, SLOT_BORDER);
     }

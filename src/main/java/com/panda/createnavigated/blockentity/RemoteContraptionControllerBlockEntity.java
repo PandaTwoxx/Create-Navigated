@@ -37,11 +37,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Remote Contraption Controller that mounts a Contraption Link to join a Route Network.
- * Lets operators remotely upload/download Route Plans, control Start/Pause/Stop across
- * individual or all connected Onboard Navigation Controllers, and issue manual drive pulses.
- */
 public class RemoteContraptionControllerBlockEntity extends BlockEntity implements MenuProvider, IRouteNetworkHost {
 
     private static final int SYNC_INTERVAL_TICKS = 10;

@@ -20,10 +20,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Radar Sensor item: right-click an Onboard Navigation Controller to bind it,
- * then place the radar to track Sable sub-level entities within 100 blocks.
- */
 public class RadarSensorItem extends BlockItem {
 
     public RadarSensorItem(Block block, Properties properties) {

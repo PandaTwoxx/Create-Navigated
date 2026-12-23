@@ -39,8 +39,8 @@ public class NavControllerMenu extends AbstractContainerMenu {
     public static final int BTN_START = 2;
     public static final int BTN_PAUSE = 3;
     public static final int BTN_STOP = 4;
-    public static final int BTN_ADD_PAIR_BASE = 10;    // 10..15 for channels 0..5
-    public static final int BTN_REMOVE_PAIR_BASE = 20; // 20..25 for channels 0..5
+    public static final int BTN_ADD_PAIR_BASE = 10;
+    public static final int BTN_REMOVE_PAIR_BASE = 20;
 
     public static final int GUI_WIDTH = 264;
     public static final int GUI_HEIGHT = 230;
@@ -80,7 +80,6 @@ public class NavControllerMenu extends AbstractContainerMenu {
             syncedPairCounts[ch] = be != null ? be.getPairCount(ch) : 1;
         }
 
-        // Card slots (Tab.CARDS)
         if (be != null) {
             addSlot(new SlotItemHandler(be.inventory, 0, CARDS_DISK_X, CARDS_SLOT_Y) {
                 @Override
@@ -106,7 +105,6 @@ public class NavControllerMenu extends AbstractContainerMenu {
             });
         }
 
-        // Ghost Redstone Link slots: 6 channels x up to 4 pairs x 2 items = 48 slots (Tab.LINKS)
         for (int ch = 0; ch < OnboardNavControllerBlockEntity.CHANNEL_COUNT; ch++) {
             for (int pair = 0; pair < OnboardNavControllerBlockEntity.MAX_PAIRS_PER_CHANNEL; pair++) {
                 int pairX = LINKS_START_X + pair * LINKS_PAIR_STRIDE;
@@ -120,18 +118,16 @@ public class NavControllerMenu extends AbstractContainerMenu {
             }
         }
 
-        // Player inventory (visible on BOTH tabs)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(playerInv, col + row * 9 + 9, INV_X + col * 18, INV_Y + row * 18));
             }
         }
-        // Hotbar
+
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(playerInv, col, INV_X + col * 18, HOTBAR_Y));
         }
 
-        // DataSlot sync: runState + currentStepIndex + pairCounts[6]
         addDataSlot(new DataSlot() {
             @Override
             public int get() {
@@ -265,12 +261,12 @@ public class NavControllerMenu extends AbstractContainerMenu {
             if (!ghostSlot.isActive()) return;
             ItemStack carried = getCarried();
             if (button == 1 || carried.isEmpty()) {
-                // Right-click or empty-hand click clears the ghost slot
+
                 if (be != null) {
                     be.setGhostLink(ghostSlot.getGhostIndex(), ItemStack.EMPTY);
                 }
             } else {
-                // Non-consuming copy-count-1 placement
+
                 if (be != null) {
                     be.setGhostLink(ghostSlot.getGhostIndex(), carried.copyWithCount(1));
                 }

@@ -17,10 +17,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Serverbound command packet from Remote Contraption Controller screens to control
- * individual or all Onboard Navigation Controllers on the bound Route Network.
- */
 public record RemoteControllerActionPayload(
         BlockPos pos,
         BlockPos targetPos,

@@ -54,7 +54,7 @@ public class NuclearCoreBlock extends Block implements EntityBlock, IWrenchable 
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof NuclearCoreBlockEntity core) {
             core.triggerCritical();
         }
-        // Intentionally do NOT remove the block so it enters its critical meltdown countdown instead of popping.
+
     }
 
     @Override

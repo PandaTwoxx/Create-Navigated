@@ -27,15 +27,10 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Portable nuclear generator. Burns 1 Create: New Age nuclear fuel rod for 1200 ticks (1 min),
- * generating FE_PER_TICK (default 1000 FE/t; change to 50 if you intended 1000 FE/second).
- * Also accepts external FE charging and pushes energy to all 6 adjacent neighbors.
- */
 public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     public static final int ENERGY_CAPACITY = 2_000_000;
     public static final int MAX_TRANSFER = 10_000;
-    public static final int FE_PER_TICK = 2000; // Set to 50 if you meant 1000 FE/second instead of 1000 FE/tick
+    public static final int FE_PER_TICK = 2000;
 
     private int burnTicksRemaining = 0;
     private int syncTickCounter = 0;
@@ -163,7 +158,6 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
             }
         }
 
-        // Push FE to adjacent neighbors
         if (be.energyStorage.getEnergyStored() > 0) {
             for (Direction dir : Direction.values()) {
                 if (be.energyStorage.getEnergyStored() <= 0) break;
@@ -224,7 +218,7 @@ public class NuclearGeneratorBlockEntity extends BlockEntity implements IHaveGog
             fuelInventory.deserializeNBT(registries, tag.getCompound("Fuel"));
         }
         int savedEnergy = Math.max(0, Math.min(ENERGY_CAPACITY, tag.getInt("Energy")));
-        // Directly set internal energy without clamping to MAX_TRANSFER (10,000 FE)
+
         energyStorage.setEnergyStored(savedEnergy);
         burnTicksRemaining = Math.max(0, tag.getInt("BurnTicks"));
     }

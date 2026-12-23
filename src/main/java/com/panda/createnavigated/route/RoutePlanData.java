@@ -8,9 +8,6 @@ import net.minecraft.network.codec.StreamCodec;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Root Data Component record stored on RoutePlanItem.
- */
 public record RoutePlanData(
         RouteConfig config,
         List<RouteInstruction> instructions

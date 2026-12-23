@@ -16,10 +16,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Clientbound snapshot of all Onboard Navigation Controllers on a Route Network,
- * delivered to open Route Display and Remote Contraption Controller menus.
- */
 public record SyncNetworkControllersPayload(
         BlockPos hostPos,
         @Nullable UUID networkId,

@@ -16,13 +16,6 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.function.Function;
 
-/**
- * Bounded 8-way road-following A* pathfinder querying known map entries from
- * the controller's Storage Disk and Route Network shared map.
- * Supports elevated controllers (scanning below chassis height for road blocks),
- * gentle elevation changes, centerline preference, wall clearance, and admissible
- * octile heuristic so paths stay strongly centered on mapped roads.
- */
 public final class RoutePathfinder {
 
     public static final int MAX_NODES = 2048;
@@ -130,12 +123,10 @@ public final class RoutePathfinder {
                 int nz = cz + dz;
                 boolean diagonal = (dx != 0 && dz != 0);
 
-                // Resolve floor elevation at neighbor (handles gentle 1-block ramps/slopes)
                 int nextFloorY = resolveStepFloorY(nx, cy, nz, config, mapLookup, hasRoadFilter);
                 BlockPos next = new BlockPos(nx, nextFloorY, nz);
                 if (closed.contains(next)) continue;
 
-                // Body-level obstacle check above the neighbor's resolved floor
                 if (isSolidObstacle(mapLookup, nx, nextFloorY + 1, nz)
                         || isSolidObstacle(mapLookup, nx, nextFloorY + 2, nz)) {
                     continue;
@@ -144,7 +135,6 @@ public final class RoutePathfinder {
                 MapEntry floorEntry = mapLookup.apply(next);
                 boolean nextIsRoad = hasRoadFilter && floorEntry != null && config.isRoadBlock(floorEntry.blockId());
 
-                // Prevent diagonal corner-cutting through solid walls or cutting off-road corners
                 if (diagonal) {
                     if (isSolidObstacle(mapLookup, cx + dx, cy + 1, cz)
                             || isSolidObstacle(mapLookup, cx, cy + 1, cz + dz)) {
@@ -174,7 +164,6 @@ public final class RoutePathfinder {
 
                 double stepCost = baseCost * (diagonal ? SQRT2 : 1.0);
 
-                // Prefer road centerline over road edges/curbs
                 if (nextIsRoad) {
                     int nonRoadNeighbors = 0;
                     for (int[] c : CARDINALS) {
@@ -185,12 +174,10 @@ public final class RoutePathfinder {
                     stepCost += nonRoadNeighbors * PENALTY_ROAD_EDGE;
                 }
 
-                // Keep clearance away from known solid walls next to the path
                 if (hasAdjacentWall(mapLookup, nx, nextFloorY + 1, nz)) {
                     stepCost += PENALTY_WALL_ADJACENT;
                 }
 
-                // Mild penalty for elevation changes and direction changes (smoother routes)
                 if (nextFloorY != cy) {
                     stepCost += PENALTY_ELEVATION;
                 }
@@ -260,9 +247,7 @@ public final class RoutePathfinder {
                 }
             }
         }
-        // Check flat floor first, then gentle step-down; only step up onto a non-road block
-        // when the current level is explicitly mapped non-solid (otherwise an isolated solid
-        // block at currentFloorY + 1 is likely a wall over unmapped ground).
+
         MapEntry sameLevel = mapLookup.apply(new BlockPos(x, currentFloorY, z));
         if (sameLevel != null && sameLevel.solid()) {
             return currentFloorY;

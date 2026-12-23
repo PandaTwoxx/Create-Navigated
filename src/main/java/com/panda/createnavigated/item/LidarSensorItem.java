@@ -20,10 +20,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Lidar Sensor item: right-click an Onboard Navigation Controller to bind it,
- * then place the lidar to feed distance-scanned blocks into that controller's Storage Disk.
- */
 public class LidarSensorItem extends BlockItem {
 
     public LidarSensorItem(Block block, Properties properties) {

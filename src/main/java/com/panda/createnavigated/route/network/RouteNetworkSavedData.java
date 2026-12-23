@@ -22,10 +22,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * World-level SavedData (stored on the Overworld) tracking all Route Networks,
- * their bound nodes (Issue #3), and shared deduplicated sensor map data (Issue #5).
- */
 public class RouteNetworkSavedData extends SavedData {
 
     private static final String DATA_NAME = "createnavigated_route_networks";

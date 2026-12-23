@@ -88,7 +88,6 @@ public class OnboardNavControllerBlock extends Block implements EntityBlock, IWr
         };
     }
 
-
     @Override
     protected @NotNull ItemInteractionResult useItemOn(
             @NotNull ItemStack stack,

@@ -16,12 +16,10 @@ public class RoutePlanMenu extends AbstractContainerMenu {
     private final InteractionHand hand;
     private final RoutePlanData initialData;
 
-    // Registrate client constructor
     public RoutePlanMenu(MenuType<?> type, int id, Inventory inv, FriendlyByteBuf extraData) {
         this(type, id, inv, extraData.readEnum(InteractionHand.class));
     }
 
-    // Server constructor
     public RoutePlanMenu(MenuType<?> type, int id, Inventory inv, InteractionHand hand) {
         super(type, id);
         this.hand = hand;

@@ -21,8 +21,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class NuclearCoreBlockEntity extends BlockEntity {
-    public static final int DEFAULT_FUSE_TICKS = 80; // 4 seconds countdown
-    public static final float EXPLOSION_POWER = 120.0F; // 30 x vanilla TNT (4.0F)
+    public static final int DEFAULT_FUSE_TICKS = 80;
+    public static final float EXPLOSION_POWER = 120.0F;
 
     private boolean critical = false;
     private int fuseTicks = DEFAULT_FUSE_TICKS;
@@ -39,10 +39,6 @@ public class NuclearCoreBlockEntity extends BlockEntity {
         return fuseTicks;
     }
 
-    /**
-     * Transitions the core into its critical meltdown state. Idempotent:
-     * repeated explosions hitting an already-critical core will not reset its fuse.
-     */
     public void triggerCritical() {
         if (critical || level == null || level.isClientSide) {
             return;
@@ -75,12 +71,10 @@ public class NuclearCoreBlockEntity extends BlockEntity {
         double py = pos.getY() + 0.5;
         double pz = pos.getZ() + 0.5;
 
-        // Visual warning particles
         serverLevel.sendParticles(ParticleTypes.END_ROD, px, py + 0.6, pz, 2, 0.35, 0.35, 0.35, 0.02);
         serverLevel.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, px, py + 0.5, pz, 2, 0.35, 0.35, 0.35, 0.01);
         serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, px, py + 0.8, pz, 1, 0.25, 0.25, 0.25, 0.02);
 
-        // Escalating alarm ticks (every 10 ticks, accelerating to every 4 ticks in the final second)
         int interval = be.fuseTicks <= 20 ? 4 : 10;
         if (be.fuseTicks > 0 && be.fuseTicks % interval == 0) {
             float progress = 1.0F - (be.fuseTicks / (float) DEFAULT_FUSE_TICKS);
@@ -89,7 +83,7 @@ public class NuclearCoreBlockEntity extends BlockEntity {
         }
 
         if (be.fuseTicks <= 0) {
-            // Remove before exploding so chained nuclear cores cannot cause infinite recursion
+
             be.critical = false;
             BlockPos boomBlock = SablePoseHelper.projectBlockPos(serverLevel, pos);
             serverLevel.removeBlock(pos, false);

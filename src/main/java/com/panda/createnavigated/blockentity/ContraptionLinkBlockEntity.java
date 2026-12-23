@@ -22,10 +22,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-/**
- * Persists a Contraption Link's Route Network binding and registers/unregisters both
- * itself and any adjacent IRouteNetworkHost with RouteNetworkSavedData.
- */
 public class ContraptionLinkBlockEntity extends BlockEntity {
 
     private @Nullable UUID networkId;

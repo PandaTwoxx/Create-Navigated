@@ -29,10 +29,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Directional attachable Contraption Link block (Stock Link-style) that binds
- * an adjacent IRouteNetworkHost to a Route Network (Issue #3).
- */
 public class ContraptionLinkBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
 
@@ -88,7 +84,6 @@ public class ContraptionLinkBlock extends Block implements EntityBlock {
     public @Nullable BlockEntity newBlockEntity(@NotNull BlockPos pos, @NotNull BlockState state) {
         return new ContraptionLinkBlockEntity(ModBlockEntities.CONTRAPTION_LINK.get(), pos, state);
     }
-
 
     @Override
     public void setPlacedBy(@NotNull Level level, @NotNull BlockPos pos, @NotNull BlockState state, @Nullable LivingEntity placer, @NotNull ItemStack stack) {

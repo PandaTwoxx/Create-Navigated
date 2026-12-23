@@ -14,14 +14,6 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
 
-/**
- * Shared Sable Companion 1.6.0 helper for resolving true world-space position,
- * orientation basis vectors, and cross-sub-level distances. Falls back cleanly
- * to standard world coordinates when a block is not inside a Sable sub-level.
- *
- * Note: Confirm the three dev.ryanhcode.sable.companion.* imports in your IDE
- * if your sable-companion 1.6.0 jar uses a different subpackage name.
- */
 public final class SablePoseHelper {
 
     private SablePoseHelper() {}

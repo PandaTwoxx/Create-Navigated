@@ -17,10 +17,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Shared server-side helpers for querying and syncing OnboardNavControllerBlockEntity
- * nodes belonging to a Route Network across loaded chunks and dimensions.
- */
 public final class RouteNetworkLookup {
 
     private RouteNetworkLookup() {}

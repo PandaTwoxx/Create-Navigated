@@ -66,7 +66,6 @@ public class SensorScenes {
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
 
-
         BlockPos controllerPos = util.grid().at(1, 2, 2);
         BlockPos cameraPos = util.grid().at(1, 1, 0);
         BlockPos linkPos = util.grid().at(0, 1, 0);

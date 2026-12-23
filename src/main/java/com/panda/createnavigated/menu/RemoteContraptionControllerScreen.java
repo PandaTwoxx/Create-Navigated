@@ -78,7 +78,6 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
             updateTabVisibility();
         }).bounds(x + 70, y + 5, 50, 15).build());
 
-        // Control tab widgets
         controlWidgets.add(addRenderableWidget(Button.builder(Component.literal("^"), b -> {
             scroll = Math.max(0, scroll - 1);
         }).bounds(x + 10, y + 137, 26, 15).build()));
@@ -92,7 +91,6 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
             sendAction(RemoteControllerActionPayload.ACTION_REFRESH, -1, 0);
         }).bounds(x + 70, y + 137, 62, 15).build()));
 
-        // Route transport row (selected controller)
         controlWidgets.add(addRenderableWidget(Button.builder(Component.literal("Start"), b -> {
             sendAction(RemoteControllerActionPayload.ACTION_START, -1, 0);
         }).bounds(x + 144, y + 66, 56, 16).build()));
@@ -105,7 +103,6 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
             sendAction(RemoteControllerActionPayload.ACTION_STOP, -1, 0);
         }).bounds(x + 264, y + 66, 56, 16).build()));
 
-        // Fleet actions
         controlWidgets.add(addRenderableWidget(Button.builder(Component.literal("Start All"), b -> {
             sendAction(RemoteControllerActionPayload.ACTION_START_ALL, -1, 0);
         }).bounds(x + 144, y + 85, 86, 15).build()));
@@ -114,7 +111,6 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
             sendAction(RemoteControllerActionPayload.ACTION_STOP_ALL, -1, 0);
         }).bounds(x + 234, y + 85, 86, 15).build()));
 
-        // Route Plan push/pull/broadcast next to the Route Plan slot
         controlWidgets.add(addRenderableWidget(Button.builder(Component.literal("Push"), b -> {
             sendAction(RemoteControllerActionPayload.ACTION_PUSH_PLAN, -1, 0);
         }).bounds(x + 172, y + 113, 46, 18).build()));
@@ -127,7 +123,6 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
             sendAction(RemoteControllerActionPayload.ACTION_PUSH_ALL, -1, 0);
         }).bounds(x + 268, y + 113, 52, 18).build()));
 
-        // Drive tab widgets (timed manual override pulses)
         driveWidgets.add(addRenderableWidget(Button.builder(Component.literal("Fwd"), b -> {
             sendAction(RemoteControllerActionPayload.ACTION_DRIVE, 0, driveStrength);
         }).bounds(x + 48, y + 52, 46, 20).build()));
@@ -218,11 +213,10 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
         g.renderOutline(x + 1, y + 1, imageWidth - 2, imageHeight - 2, GOLD_ACCENT);
 
         if (menu.getActiveTab() == Tab.CONTROL) {
-            // Left list panel
+
             g.fill(x + LIST_X, y + LIST_Y, x + LIST_X + LIST_W, y + LIST_Y + LIST_H, SLOT_BG);
             g.renderOutline(x + LIST_X, y + LIST_Y, LIST_W, LIST_H, SLOT_BORDER);
 
-            // Right control card
             g.fill(x + 138, y + LIST_Y, x + imageWidth - 10, y + 148, SLOT_BG);
             g.renderOutline(x + 138, y + LIST_Y, imageWidth - 148, 110, SLOT_BORDER);
 
@@ -243,7 +237,7 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
                 }
             }
         } else {
-            // Drive tab cards
+
             g.fill(x + 10, y + LIST_Y, x + 132, y + 148, SLOT_BG);
             g.renderOutline(x + 10, y + LIST_Y, 122, 110, SLOT_BORDER);
 
@@ -267,7 +261,6 @@ public class RemoteContraptionControllerScreen extends AbstractContainerScreen<R
             }
         }
 
-        // Draw active container slots
         for (Slot slot : menu.slots) {
             if (!slot.isActive()) continue;
             int sx = x + slot.x - 1;

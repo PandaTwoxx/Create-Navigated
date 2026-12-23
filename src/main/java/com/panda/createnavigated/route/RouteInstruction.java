@@ -9,9 +9,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Pure data representation of a single step in a Route Plan instruction list.
- */
 public record RouteInstruction(
         InstructionType type,
         String label,
@@ -103,18 +100,18 @@ public record RouteInstruction(
 
         switch (type) {
             case WAIT_REDSTONE -> value = Math.max(1, Math.min(15, value == 0 ? 1 : value));
-            case LOOP -> value = Math.max(0, Math.min(9999, value)); // 0 = infinite
+            case LOOP -> value = Math.max(0, Math.min(9999, value));
             case WAIT_TIME -> value = Math.max(0, Math.min(86400, value));
             case PULSE_REDSTONE_LINK -> {
                 value = Math.max(1, Math.min(15, value == 0 ? 15 : value));
                 extraValue = Math.max(1, Math.min(1200, extraValue == 0 ? 20 : extraValue));
             }
             case FOLLOW_RADAR -> {
-                value = Math.max(0, Math.min(64, value));       // standoff distance (blocks)
-                extraValue = Math.max(0, Math.min(3600, extraValue)); // timeout (seconds, 0 = infinite)
+                value = Math.max(0, Math.min(64, value));
+                extraValue = Math.max(0, Math.min(3600, extraValue));
             }
             default -> {
-                // No extra clamping needed for waypoint coords or parameterless instructions
+
             }
         }
     }

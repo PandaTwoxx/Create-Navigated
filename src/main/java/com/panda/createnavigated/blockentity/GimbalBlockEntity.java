@@ -32,14 +32,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
-/**
- * Gimbal aiming block for missiles and contraptions.
- * Links to an OnboardNavControllerBlockEntity to resolve its active target
- * (waypoint, dock, or live radar lock) or manual coordinates, computes true
- * world-space aiming angles with optional ballistic elevation lead, emits
- * redstone strength 15 when aligned (analog 0-15 accuracy), and applies
- * damped PD torque when mounted on a Sable sub-level.
- */
 public class GimbalBlockEntity extends BlockEntity implements MenuProvider, BlockEntitySubLevelActor {
 
     public enum AimMode {
@@ -86,7 +78,6 @@ public class GimbalBlockEntity extends BlockEntity implements MenuProvider, Bloc
     private boolean ballisticLead = true;
     private boolean applyTorque = true;
 
-    // Live computed aiming telemetry
     private boolean hasTarget = false;
     private String targetLabel = "";
     private @Nullable Vec3 targetWorldPos;
@@ -230,7 +221,6 @@ public class GimbalBlockEntity extends BlockEntity implements MenuProvider, Bloc
         boolean useBallistic = ballisticLead && aimMode != AimMode.RADAR_TRACK;
         Vec3 aimDir = computeAimDirection(delta, useBallistic);
 
-        // World-space axis pointing along shortest rotation from current forward -> desired aimDir
         Vec3 cross = fwd.cross(aimDir);
         double sinTheta = cross.length();
         double cosTheta = clampDouble(fwd.dot(aimDir), -1.0, 1.0);
@@ -304,7 +294,7 @@ public class GimbalBlockEntity extends BlockEntity implements MenuProvider, Bloc
         if (horizDist < 1.0) {
             return delta.scale(1.0 / dist);
         }
-        // Lightweight parabolic lead elevation clamped up to +45 deg above line of sight
+
         double basePitch = Math.atan2(delta.y, horizDist);
         double leadRad = Math.min(Math.toRadians(35.0), Math.toRadians(horizDist * 0.22));
         double finalPitch = clampDouble(basePitch + leadRad, Math.toRadians(-85.0), Math.toRadians(85.0));
@@ -317,7 +307,7 @@ public class GimbalBlockEntity extends BlockEntity implements MenuProvider, Bloc
     }
 
     private static double compassYawDeg(Vec3 dir) {
-        // Compass bearing: 0° = North (-Z), 90° = East (+X), 180° = South (+Z), 270° = West (-X)
+
         double deg = Math.toDegrees(Math.atan2(dir.x, -dir.z));
         return deg < 0.0 ? deg + 360.0 : deg;
     }

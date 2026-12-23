@@ -11,9 +11,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-/**
- * Storage Disk item holding up to 1,000 deduplicated map entries learned by sensors (Issue #5).
- */
 public class StorageDiskItem extends Item {
 
     public StorageDiskItem(Properties properties) {
